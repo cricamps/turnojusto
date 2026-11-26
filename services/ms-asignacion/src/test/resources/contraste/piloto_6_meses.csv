@@ -1,0 +1,25 @@
+# Datos de entrada para el contraste CP-05 (formato: tipo;empleado;desde;hasta)
+# Equipo de soporte del piloto, turno de viernes de 18:00 a 22:00 con 2 personas, junio a noviembre de 2026.
+# IMPORTANTE: es un juego de datos sustituto con la misma forma que el piloto (6 personas, ingresos,
+# vacaciones, licencias y "no puede" de un semestre). Se reemplaza por el archivo anonimizado del
+# piloto (sin nombres ni RUT) cuando la Product Owner lo cargue; el test no cambia.
+# ingreso: fecha de ingreso a la rotación · baja: fecha de desactivación · restriccion: rango sin disponibilidad
+ingreso;101;2025-03-01;
+ingreso;102;2025-03-01;
+ingreso;103;2025-06-01;
+ingreso;104;2025-09-15;
+ingreso;105;2026-01-10;
+ingreso;106;2026-08-14;
+baja;103;2026-10-01;
+restriccion;101;2026-06-12;2026-06-12
+restriccion;101;2026-09-01;2026-09-14
+restriccion;102;2026-07-03;2026-07-03
+restriccion;102;2026-07-10;2026-07-10
+restriccion;102;2026-11-20;2026-11-27
+restriccion;103;2026-06-26;2026-06-26
+restriccion;104;2026-07-13;2026-07-31
+restriccion;104;2026-10-09;2026-10-09
+restriccion;105;2026-06-05;2026-06-19
+restriccion;105;2026-08-28;2026-08-28
+restriccion;105;2026-11-06;2026-11-06
+restriccion;106;2026-09-25;2026-09-25
