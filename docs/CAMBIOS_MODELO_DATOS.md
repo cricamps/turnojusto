@@ -75,7 +75,7 @@ Migraciones nuevas para configuración de turnos (F5), feriados (F6), disponibil
 | Migración | Esquema | Cambio | Motivo |
 |---|---|---|---|
 | `org/V5__feriados_chile.sql` | ORG | Carga los 16 feriados nacionales de 2026, el regional de Arica (7 de junio) y los del primer semestre de 2027, y `org/V6` agrega un día especial de QA (18-12-2026 en Casa Matriz, caso CP-32) | La generación de turnos no depende de una API externa (riesgo R15). Los feriados comunes no tienen empresa y solo cambian con una migración. |
-| | ORG | Índice único por función `UX_FERIADO_COMUN` | `UQ_FERIADO_1` no impedía repetir un feriado nacional, porque la región y la sucursal son nulas. |
+| | ORG | Índice único por función `UX_FERIADO_COMUN` | Deja explícita la regla «un feriado común por fecha, alcance y región». La prueba en Oracle mostró que `UQ_FERIADO_1` ya rechaza el duplicado; el índice queda como respaldo y acelera la consulta de feriados comunes. |
 | | ORG | `VERSION` e índices por fecha y por empresa + sucursal | Concurrencia optimista y consulta rápida de un mes. |
 | `emp/V4__disponibilidad_sprint2.sql` | EMP | `VERSION` en `DISPONIBILIDAD` e índices por empleado y por empresa + sucursal + fechas | Así consulta ms-asignacion las restricciones de un equipo en un mes. |
 | | EMP | Datos de QA: Matías González no puede los viernes 4 y 11 de diciembre | Caso CP-14. |
