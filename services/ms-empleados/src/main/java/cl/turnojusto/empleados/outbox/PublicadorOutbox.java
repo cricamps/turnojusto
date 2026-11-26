@@ -10,9 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Publica los eventos pendientes del outbox cada 10 segundos.
  *
- * <p>Sprint 1: los eventos quedan registrados en el log del contenedor (CloudWatch). En el
- * Sprint 2 este componente envía cada evento al tópico {@code eventos-turnos} de Azure
- * Service Bus, que consumen ms-reportes y fn-notificaciones.</p>
+ * <p>Sprints 1 y 2: los eventos quedan registrados en el log del contenedor (CloudWatch) y
+ * marcados como publicados. En el Sprint 3, junto con sus consumidores (ms-reportes y
+ * fn-notificaciones), este componente los envía al tópico {@code eventos-turnos} de Azure
+ * Service Bus; el contrato del evento y la transacción no cambian.</p>
  */
 @Component
 @ConditionalOnProperty(name = "tj.outbox.publicar", havingValue = "true", matchIfMissing = true)
