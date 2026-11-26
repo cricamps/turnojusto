@@ -1,0 +1,1673 @@
+-- =====================================================================
+-- TurnoJusto · Script completo de base de datos · v3 (Sprint 2, semana 6)
+-- Taller Aplicado de Software (TSY2201) · Grupo 2 · Cynthia Torres y Cristobal Camps
+-- Concatena todas las migraciones Flyway en su orden de aplicación.
+-- Ejecútelo como ADMIN (SQL Developer, SQLcl o Database Actions en modo script).
+-- Antes de cada migración se fija el esquema con ALTER SESSION SET CURRENT_SCHEMA.
+-- V0 pide las contraseñas de los usuarios como variables de sustitución (&pwd_...).
+-- =====================================================================
+
+
+-- ---------------------------------------------------------------------
+-- db/V0__usuarios_por_servicio.sql
+-- ---------------------------------------------------------------------
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- V0 · Usuarios por microservicio (ejecutar como ADMIN)
+-- =====================================================================
+
+-- Cada microservicio tiene dos usuarios:
+--   <ESQ>      dueño del esquema; lo usa solo Flyway en el pipeline para crear y migrar tablas.
+--   <ESQ>_APP  usuario de ejecución del servicio; solo DML sobre su propio esquema (mínimo privilegio).
+-- Las contraseñas se generan en Terraform y se guardan en AWS Secrets Manager; aquí van como variables.
+-- Ningún usuario recibe permisos sobre el esquema de otro servicio.
+
+-- ORG · ms-organizacion
+CREATE USER ORG IDENTIFIED BY "&pwd_org" QUOTA 2G ON DATA;
+GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO ORG;
+CREATE USER ORG_APP IDENTIFIED BY "&pwd_org_app";
+GRANT CREATE SESSION TO ORG_APP;
+ALTER USER ORG_APP DEFAULT ROLE ALL;
+
+-- EMP · ms-empleados
+CREATE USER EMP IDENTIFIED BY "&pwd_emp" QUOTA 2G ON DATA;
+GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO EMP;
+CREATE USER EMP_APP IDENTIFIED BY "&pwd_emp_app";
+GRANT CREATE SESSION TO EMP_APP;
+ALTER USER EMP_APP DEFAULT ROLE ALL;
+
+-- TUR · ms-turnos
+CREATE USER TUR IDENTIFIED BY "&pwd_tur" QUOTA 2G ON DATA;
+GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO TUR;
+CREATE USER TUR_APP IDENTIFIED BY "&pwd_tur_app";
+GRANT CREATE SESSION TO TUR_APP;
+ALTER USER TUR_APP DEFAULT ROLE ALL;
+
+-- ASG · ms-asignacion
+CREATE USER ASG IDENTIFIED BY "&pwd_asg" QUOTA 2G ON DATA;
+GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO ASG;
+CREATE USER ASG_APP IDENTIFIED BY "&pwd_asg_app";
+GRANT CREATE SESSION TO ASG_APP;
+ALTER USER ASG_APP DEFAULT ROLE ALL;
+
+-- REP · ms-reportes
+CREATE USER REP IDENTIFIED BY "&pwd_rep" QUOTA 2G ON DATA;
+GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW TO REP;
+CREATE USER REP_APP IDENTIFIED BY "&pwd_rep_app";
+GRANT CREATE SESSION TO REP_APP;
+ALTER USER REP_APP DEFAULT ROLE ALL;
+
+-- ---------------------------------------------------------------------
+-- db/org/V1__crear_esquema_org.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ORG;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema ORG · ms-organizacion · Organización y sucursales
+-- =====================================================================
+
+-- Migración Flyway V1: se ejecuta conectado como el usuario dueño ORG.
+-- Convenciones: PK_<tabla>, FK_<hija>_<padre>, UQ_<tabla>_n, CK_<tabla>_n, IX_<tabla>_<col>.
+-- Las referencias a otros microservicios se guardan como identificadores sin FK (base de datos por servicio).
+
+-- ---------------------------------------------------------------------
+-- REGION: Catálogo de las 16 regiones de Chile (código ISO 3166-2:CL)
+-- ---------------------------------------------------------------------
+CREATE TABLE REGION (
+    REGION_CODIGO              VARCHAR2(5) NOT NULL,
+    NOMBRE                     VARCHAR2(60) NOT NULL,
+    ORDEN                      NUMBER(2) NOT NULL,
+    CONSTRAINT PK_REGION PRIMARY KEY (REGION_CODIGO),
+    CONSTRAINT UQ_REGION_NOMBRE UNIQUE (NOMBRE)
+);
+COMMENT ON TABLE REGION IS 'Catálogo de las 16 regiones de Chile (código ISO 3166-2:CL)';
+COMMENT ON COLUMN REGION.REGION_CODIGO IS 'Código ISO, por ejemplo CL-RM';
+COMMENT ON COLUMN REGION.NOMBRE IS 'Nombre oficial de la región';
+COMMENT ON COLUMN REGION.ORDEN IS 'Orden geográfico de norte a sur';
+
+-- ---------------------------------------------------------------------
+-- EMPRESA: Cliente de la plataforma (tenant)
+-- ---------------------------------------------------------------------
+CREATE TABLE EMPRESA (
+    EMPRESA_ID                 NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    RUT                        VARCHAR2(12) NOT NULL,
+    RAZON_SOCIAL               VARCHAR2(150) NOT NULL,
+    NOMBRE_FANTASIA            VARCHAR2(100),
+    CORREO_CONTACTO            VARCHAR2(254) NOT NULL,
+    TELEFONO                   VARCHAR2(20),
+    ESTADO                     VARCHAR2(10) DEFAULT 'ACTIVA' NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_EMPRESA PRIMARY KEY (EMPRESA_ID),
+    CONSTRAINT UQ_EMPRESA_RUT UNIQUE (RUT),
+    CONSTRAINT CK_EMPRESA_1 CHECK (ESTADO IN ('ACTIVA','SUSPENDIDA'))
+);
+COMMENT ON TABLE EMPRESA IS 'Cliente de la plataforma (tenant)';
+COMMENT ON COLUMN EMPRESA.EMPRESA_ID IS 'Identificador de la empresa';
+COMMENT ON COLUMN EMPRESA.RUT IS 'RUT de la empresa con dígito verificador (76.123.456-7)';
+COMMENT ON COLUMN EMPRESA.RAZON_SOCIAL IS 'Razón social';
+COMMENT ON COLUMN EMPRESA.NOMBRE_FANTASIA IS 'Nombre comercial';
+COMMENT ON COLUMN EMPRESA.CORREO_CONTACTO IS 'Correo del administrador principal';
+COMMENT ON COLUMN EMPRESA.TELEFONO IS 'Teléfono de contacto';
+COMMENT ON COLUMN EMPRESA.ESTADO IS 'Estado de la cuenta';
+COMMENT ON COLUMN EMPRESA.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN EMPRESA.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN EMPRESA.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN EMPRESA.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+
+-- ---------------------------------------------------------------------
+-- SUCURSAL: Local o sede de una empresa
+-- ---------------------------------------------------------------------
+CREATE TABLE SUCURSAL (
+    SUCURSAL_ID                NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    CODIGO                     VARCHAR2(10) NOT NULL,
+    NOMBRE                     VARCHAR2(80) NOT NULL,
+    DIRECCION                  VARCHAR2(150) NOT NULL,
+    COMUNA                     VARCHAR2(60) NOT NULL,
+    REGION_CODIGO              VARCHAR2(5) NOT NULL,
+    HORA_APERTURA              VARCHAR2(5) NOT NULL,
+    HORA_CIERRE                VARCHAR2(5) NOT NULL,
+    ESTADO                     VARCHAR2(10) DEFAULT 'ACTIVA' NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_SUCURSAL PRIMARY KEY (SUCURSAL_ID),
+    CONSTRAINT FK_SUC_EMP_EMPRES FOREIGN KEY (EMPRESA_ID) REFERENCES EMPRESA (EMPRESA_ID),
+    CONSTRAINT FK_SUC_REG_REGION FOREIGN KEY (REGION_CODIGO) REFERENCES REGION (REGION_CODIGO),
+    CONSTRAINT CK_SUCURSAL_1 CHECK (REGEXP_LIKE(HORA_APERTURA, '^([01][0-9]|2[0-3]):[0-5][0-9]$')),
+    CONSTRAINT CK_SUCURSAL_2 CHECK (REGEXP_LIKE(HORA_CIERRE, '^([01][0-9]|2[0-3]):[0-5][0-9]$')),
+    CONSTRAINT CK_SUCURSAL_3 CHECK (ESTADO IN ('ACTIVA','INACTIVA')),
+    CONSTRAINT UQ_SUCURSAL_1 UNIQUE (EMPRESA_ID, CODIGO),
+    CONSTRAINT UQ_SUCURSAL_2 UNIQUE (EMPRESA_ID, NOMBRE),
+    CONSTRAINT CK_SUCURSAL_4 CHECK (HORA_CIERRE > HORA_APERTURA)
+);
+COMMENT ON TABLE SUCURSAL IS 'Local o sede de una empresa';
+COMMENT ON COLUMN SUCURSAL.SUCURSAL_ID IS 'Identificador de la sucursal';
+COMMENT ON COLUMN SUCURSAL.EMPRESA_ID IS 'Empresa a la que pertenece';
+COMMENT ON COLUMN SUCURSAL.CODIGO IS 'Código corto único dentro de la empresa (CEN, MAI)';
+COMMENT ON COLUMN SUCURSAL.NOMBRE IS 'Nombre de la sucursal';
+COMMENT ON COLUMN SUCURSAL.DIRECCION IS 'Calle y número';
+COMMENT ON COLUMN SUCURSAL.COMUNA IS 'Comuna';
+COMMENT ON COLUMN SUCURSAL.REGION_CODIGO IS 'Región (define los feriados regionales)';
+COMMENT ON COLUMN SUCURSAL.HORA_APERTURA IS 'Hora de apertura HH24:MI';
+COMMENT ON COLUMN SUCURSAL.HORA_CIERRE IS 'Hora de cierre HH24:MI';
+COMMENT ON COLUMN SUCURSAL.ESTADO IS 'Estado de la sucursal';
+COMMENT ON COLUMN SUCURSAL.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN SUCURSAL.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN SUCURSAL.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN SUCURSAL.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_SUC_REGION_CODIGO ON SUCURSAL (REGION_CODIGO);
+
+-- ---------------------------------------------------------------------
+-- EQUIPO: Equipo o área dentro de una sucursal
+-- ---------------------------------------------------------------------
+CREATE TABLE EQUIPO (
+    EQUIPO_ID                  NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    NOMBRE                     VARCHAR2(80) NOT NULL,
+    DESCRIPCION                VARCHAR2(300),
+    ESTADO                     VARCHAR2(10) DEFAULT 'ACTIVO' NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_EQUIPO PRIMARY KEY (EQUIPO_ID),
+    CONSTRAINT FK_EQU_SUC_SUCURS FOREIGN KEY (SUCURSAL_ID) REFERENCES SUCURSAL (SUCURSAL_ID),
+    CONSTRAINT CK_EQUIPO_1 CHECK (ESTADO IN ('ACTIVO','INACTIVO')),
+    CONSTRAINT UQ_EQUIPO_1 UNIQUE (SUCURSAL_ID, NOMBRE)
+);
+COMMENT ON TABLE EQUIPO IS 'Equipo o área dentro de una sucursal';
+COMMENT ON COLUMN EQUIPO.EQUIPO_ID IS 'Identificador del equipo';
+COMMENT ON COLUMN EQUIPO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN EQUIPO.SUCURSAL_ID IS 'Sucursal a la que pertenece';
+COMMENT ON COLUMN EQUIPO.NOMBRE IS 'Nombre del equipo (único en la sucursal)';
+COMMENT ON COLUMN EQUIPO.DESCRIPCION IS 'Descripción breve';
+COMMENT ON COLUMN EQUIPO.ESTADO IS 'Estado del equipo';
+COMMENT ON COLUMN EQUIPO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN EQUIPO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN EQUIPO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN EQUIPO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_EQU_EMPRESA_ID ON EQUIPO (EMPRESA_ID);
+
+-- ---------------------------------------------------------------------
+-- COORDINADOR_EQUIPO: Asignación vigente o histórica de coordinadores a un equipo
+-- ---------------------------------------------------------------------
+CREATE TABLE COORDINADOR_EQUIPO (
+    COORDINADOR_EQUIPO_ID      NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19) NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    VIGENTE_DESDE              DATE NOT NULL,
+    VIGENTE_HASTA              DATE,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_COORDINADOR_EQUIPO PRIMARY KEY (COORDINADOR_EQUIPO_ID),
+    CONSTRAINT FK_COOEQU_EQU_EQUIPO FOREIGN KEY (EQUIPO_ID) REFERENCES EQUIPO (EQUIPO_ID),
+    CONSTRAINT UQ_COORDINADOR_EQUIPO_1 UNIQUE (EQUIPO_ID, EMPLEADO_ID, VIGENTE_DESDE),
+    CONSTRAINT CK_COORDINADOR_EQUIPO_1 CHECK (VIGENTE_HASTA IS NULL OR VIGENTE_HASTA >= VIGENTE_DESDE)
+);
+COMMENT ON TABLE COORDINADOR_EQUIPO IS 'Asignación vigente o histórica de coordinadores a un equipo';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.COORDINADOR_EQUIPO_ID IS 'Identificador de la asignación';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.EQUIPO_ID IS 'Equipo coordinado';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.EMPLEADO_ID IS 'Empleado con rol Coordinador (referencia lógica)';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.VIGENTE_DESDE IS 'Inicio de la coordinación';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.VIGENTE_HASTA IS 'Fin de la coordinación, o nulo si está vigente';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN COORDINADOR_EQUIPO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_COOEQU_EMPRESA_ID ON COORDINADOR_EQUIPO (EMPRESA_ID);
+CREATE INDEX IX_COOEQU_EMPLEADO_ID ON COORDINADOR_EQUIPO (EMPLEADO_ID);
+
+-- ---------------------------------------------------------------------
+-- FERIADO: Feriados nacionales, regionales y días especiales de una sucursal
+-- ---------------------------------------------------------------------
+CREATE TABLE FERIADO (
+    FERIADO_ID                 NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19),
+    SUCURSAL_ID                NUMBER(19),
+    REGION_CODIGO              VARCHAR2(5),
+    FECHA                      DATE NOT NULL,
+    NOMBRE                     VARCHAR2(100) NOT NULL,
+    ALCANCE                    VARCHAR2(10) NOT NULL,
+    IRRENUNCIABLE              NUMBER(1) DEFAULT 0 NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_FERIADO PRIMARY KEY (FERIADO_ID),
+    CONSTRAINT FK_FER_EMP_EMPRES FOREIGN KEY (EMPRESA_ID) REFERENCES EMPRESA (EMPRESA_ID),
+    CONSTRAINT FK_FER_SUC_SUCURS FOREIGN KEY (SUCURSAL_ID) REFERENCES SUCURSAL (SUCURSAL_ID),
+    CONSTRAINT FK_FER_REG_REGION FOREIGN KEY (REGION_CODIGO) REFERENCES REGION (REGION_CODIGO),
+    CONSTRAINT CK_FERIADO_1 CHECK (ALCANCE IN ('NACIONAL','REGIONAL','SUCURSAL')),
+    CONSTRAINT CK_FERIADO_2 CHECK (IRRENUNCIABLE IN (0,1)),
+    CONSTRAINT UQ_FERIADO_1 UNIQUE (FECHA, ALCANCE, REGION_CODIGO, SUCURSAL_ID),
+    CONSTRAINT CK_FERIADO_3 CHECK ((ALCANCE = 'NACIONAL' AND REGION_CODIGO IS NULL AND SUCURSAL_ID IS NULL AND EMPRESA_ID IS NULL) OR (ALCANCE = 'REGIONAL' AND REGION_CODIGO IS NOT NULL AND SUCURSAL_ID IS NULL AND EMPRESA_ID IS NULL) OR (ALCANCE = 'SUCURSAL' AND SUCURSAL_ID IS NOT NULL AND EMPRESA_ID IS NOT NULL))
+);
+COMMENT ON TABLE FERIADO IS 'Feriados nacionales, regionales y días especiales de una sucursal';
+COMMENT ON COLUMN FERIADO.FERIADO_ID IS 'Identificador del feriado';
+COMMENT ON COLUMN FERIADO.EMPRESA_ID IS 'Solo para días especiales de una sucursal';
+COMMENT ON COLUMN FERIADO.SUCURSAL_ID IS 'Sucursal del día especial';
+COMMENT ON COLUMN FERIADO.REGION_CODIGO IS 'Región del feriado regional';
+COMMENT ON COLUMN FERIADO.FECHA IS 'Día del feriado';
+COMMENT ON COLUMN FERIADO.NOMBRE IS 'Nombre del feriado o día especial';
+COMMENT ON COLUMN FERIADO.ALCANCE IS 'Alcance del feriado';
+COMMENT ON COLUMN FERIADO.IRRENUNCIABLE IS '1 si es feriado irrenunciable';
+COMMENT ON COLUMN FERIADO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN FERIADO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN FERIADO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN FERIADO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_FER_EMPRESA_ID ON FERIADO (EMPRESA_ID);
+CREATE INDEX IX_FER_SUCURSAL_ID ON FERIADO (SUCURSAL_ID);
+CREATE INDEX IX_FER_REGION_CODIGO ON FERIADO (REGION_CODIGO);
+
+-- Permisos mínimos para el usuario de ejecución del microservicio (sin DDL)
+GRANT SELECT ON REGION TO ORG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON EMPRESA TO ORG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON SUCURSAL TO ORG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON EQUIPO TO ORG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON COORDINADOR_EQUIPO TO ORG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON FERIADO TO ORG_APP;
+
+-- ---------------------------------------------------------------------
+-- db/org/V2__datos_referencia_regiones.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ORG;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema ORG · V2 · Datos de referencia
+-- =====================================================================
+
+-- Catálogo de regiones (los feriados se cargan desde ms-organizacion cada año).
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-AP', 'Arica y Parinacota', 1);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-TA', 'Tarapacá', 2);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-AN', 'Antofagasta', 3);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-AT', 'Atacama', 4);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-CO', 'Coquimbo', 5);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-VS', 'Valparaíso', 6);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-RM', 'Metropolitana de Santiago', 7);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-LI', 'Libertador General Bernardo O''Higgins', 8);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-ML', 'Maule', 9);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-NB', 'Ñuble', 10);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-BI', 'Biobío', 11);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-AR', 'La Araucanía', 12);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-LR', 'Los Ríos', 13);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-LL', 'Los Lagos', 14);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-AI', 'Aysén del General Carlos Ibáñez del Campo', 15);
+INSERT INTO REGION (REGION_CODIGO, NOMBRE, ORDEN) VALUES ('CL-MA', 'Magallanes y de la Antártica Chilena', 16);
+COMMIT;
+
+-- ---------------------------------------------------------------------
+-- db/org/V3__mejoras_sprint1.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ORG;
+-- =====================================================================
+-- TurnoJusto · Esquema ORG · ms-organizacion
+-- V3 · Mejoras al modelo detectadas al programar el Sprint 1 (Semana 5)
+-- Se ejecuta conectado como el usuario dueño ORG (Flyway).
+-- =====================================================================
+-- Cambios respecto de la versión entregada en la Semana 4:
+--   1. Llaves foráneas que faltaban hacia EMPRESA en EQUIPO y COORDINADOR_EQUIPO
+--      (antes solo se validaba en la API; ahora también lo asegura la base).
+--   2. Columna VERSION para control de concurrencia optimista (@Version en JPA):
+--      si dos administradores editan la misma sucursal, el segundo recibe 409.
+--   3. Formato normalizado del RUT (sin puntos, con guion y DV en mayúscula).
+--   4. Un solo coordinador vigente por equipo (índice único por función).
+--   5. Índices para las búsquedas que usan las pantallas (empresa + estado).
+-- =====================================================================
+
+-- 1. Llaves foráneas hacia EMPRESA
+ALTER TABLE EQUIPO ADD CONSTRAINT FK_EQU_EMP_EMPRES
+    FOREIGN KEY (EMPRESA_ID) REFERENCES EMPRESA (EMPRESA_ID);
+ALTER TABLE COORDINADOR_EQUIPO ADD CONSTRAINT FK_COOEQU_EMP_EMPRES
+    FOREIGN KEY (EMPRESA_ID) REFERENCES EMPRESA (EMPRESA_ID);
+
+-- 2. Control de concurrencia optimista
+ALTER TABLE EMPRESA  ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+ALTER TABLE SUCURSAL ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+ALTER TABLE EQUIPO   ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+COMMENT ON COLUMN EMPRESA.VERSION  IS 'Versión del registro para bloqueo optimista';
+COMMENT ON COLUMN SUCURSAL.VERSION IS 'Versión del registro para bloqueo optimista';
+COMMENT ON COLUMN EQUIPO.VERSION   IS 'Versión del registro para bloqueo optimista';
+
+-- 3. RUT normalizado: 76123456-0 (7 u 8 dígitos, guion y dígito verificador)
+ALTER TABLE EMPRESA ADD CONSTRAINT CK_EMPRESA_2
+    CHECK (REGEXP_LIKE(RUT, '^[1-9][0-9]{6,7}-[0-9K]$'));
+COMMENT ON COLUMN EMPRESA.RUT IS 'RUT normalizado sin puntos, con guion y DV (76123456-0); el DV lo valida la API';
+
+-- Correo de contacto con formato válido
+ALTER TABLE EMPRESA ADD CONSTRAINT CK_EMPRESA_3
+    CHECK (REGEXP_LIKE(CORREO_CONTACTO, '^[^@ ]+@[^@ ]+\.[^@ ]+$'));
+
+-- 4. Un solo coordinador vigente (VIGENTE_HASTA nulo) por equipo
+CREATE UNIQUE INDEX UX_COOEQU_VIGENTE ON COORDINADOR_EQUIPO
+    (CASE WHEN VIGENTE_HASTA IS NULL THEN EQUIPO_ID END);
+
+-- 5. Índices para las pantallas de búsqueda
+CREATE INDEX IX_SUC_EMPRESA_ESTADO ON SUCURSAL (EMPRESA_ID, ESTADO);
+CREATE INDEX IX_EQU_EMPRESA_SUCURSAL ON EQUIPO (EMPRESA_ID, SUCURSAL_ID, ESTADO);
+
+-- ---------------------------------------------------------------------
+-- db/org/V4__datos_semilla_qa.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ORG;
+-- =====================================================================
+-- TurnoJusto · Esquema ORG · Datos semilla del ambiente QA (Sprint 1)
+-- Empresa ficticia para pruebas y revisión docente. No contiene datos reales:
+-- nombres y RUT son inventados (los RUT tienen dígito verificador válido).
+-- Se ejecuta conectado como el usuario dueño ORG (Flyway, solo perfil QA).
+-- =====================================================================
+
+INSERT INTO EMPRESA (EMPRESA_ID, RUT, RAZON_SOCIAL, NOMBRE_FANTASIA, CORREO_CONTACTO, TELEFONO, CREADO_POR)
+  VALUES (1000, '76123456-0', 'Comercial Los Andes SpA', 'Los Andes', 'cri.camps@duocuc.cl', '+56222334455', 'semilla');
+INSERT INTO SUCURSAL (SUCURSAL_ID, EMPRESA_ID, CODIGO, NOMBRE, DIRECCION, COMUNA, REGION_CODIGO, HORA_APERTURA, HORA_CIERRE, CREADO_POR)
+  VALUES (1001, 1000, 'CEN', 'Casa Matriz Santiago Centro', 'Av. Libertador Bernardo O''Higgins 1234', 'Santiago', 'CL-RM', '09:00', '21:00', 'semilla');
+INSERT INTO SUCURSAL (SUCURSAL_ID, EMPRESA_ID, CODIGO, NOMBRE, DIRECCION, COMUNA, REGION_CODIGO, HORA_APERTURA, HORA_CIERRE, CREADO_POR)
+  VALUES (1002, 1000, 'MAI', 'Maipú', 'Av. Pajaritos 2500', 'Maipú', 'CL-RM', '10:00', '22:00', 'semilla');
+INSERT INTO SUCURSAL (SUCURSAL_ID, EMPRESA_ID, CODIGO, NOMBRE, DIRECCION, COMUNA, REGION_CODIGO, HORA_APERTURA, HORA_CIERRE, CREADO_POR)
+  VALUES (1003, 1000, 'VIN', 'Viña del Mar', 'Av. Valparaíso 650', 'Viña del Mar', 'CL-VS', '10:00', '21:00', 'semilla');
+INSERT INTO EQUIPO (EQUIPO_ID, EMPRESA_ID, SUCURSAL_ID, NOMBRE, DESCRIPCION, CREADO_POR)
+  VALUES (2001, 1000, 1001, 'Cajas', 'Atención en cajas de la casa matriz', 'semilla');
+INSERT INTO EQUIPO (EQUIPO_ID, EMPRESA_ID, SUCURSAL_ID, NOMBRE, DESCRIPCION, CREADO_POR)
+  VALUES (2002, 1000, 1001, 'Bodega', 'Recepción y reposición de mercadería', 'semilla');
+INSERT INTO EQUIPO (EQUIPO_ID, EMPRESA_ID, SUCURSAL_ID, NOMBRE, DESCRIPCION, CREADO_POR)
+  VALUES (2003, 1000, 1002, 'Cajas', 'Atención en cajas de Maipú', 'semilla');
+INSERT INTO EQUIPO (EQUIPO_ID, EMPRESA_ID, SUCURSAL_ID, NOMBRE, DESCRIPCION, CREADO_POR)
+  VALUES (2004, 1000, 1002, 'Atención al cliente', 'Mesón de devoluciones y consultas', 'semilla');
+INSERT INTO EQUIPO (EQUIPO_ID, EMPRESA_ID, SUCURSAL_ID, NOMBRE, DESCRIPCION, CREADO_POR)
+  VALUES (2005, 1000, 1003, 'Cajas', 'Atención en cajas de Viña del Mar', 'semilla');
+INSERT INTO COORDINADOR_EQUIPO (EMPRESA_ID, EQUIPO_ID, EMPLEADO_ID, VIGENTE_DESDE, CREADO_POR)
+  VALUES (1000, 2001, 3001, DATE '2026-11-16', 'semilla');
+INSERT INTO COORDINADOR_EQUIPO (EMPRESA_ID, EQUIPO_ID, EMPLEADO_ID, VIGENTE_DESDE, CREADO_POR)
+  VALUES (1000, 2002, 3006, DATE '2026-11-16', 'semilla');
+INSERT INTO COORDINADOR_EQUIPO (EMPRESA_ID, EQUIPO_ID, EMPLEADO_ID, VIGENTE_DESDE, CREADO_POR)
+  VALUES (1000, 2003, 3009, DATE '2026-11-16', 'semilla');
+INSERT INTO COORDINADOR_EQUIPO (EMPRESA_ID, EQUIPO_ID, EMPLEADO_ID, VIGENTE_DESDE, CREADO_POR)
+  VALUES (1000, 2004, 3012, DATE '2026-11-16', 'semilla');
+INSERT INTO COORDINADOR_EQUIPO (EMPRESA_ID, EQUIPO_ID, EMPLEADO_ID, VIGENTE_DESDE, CREADO_POR)
+  VALUES (1000, 2005, 3014, DATE '2026-11-16', 'semilla');
+
+-- Los identificadores de la semilla parten en 1000; las secuencias de identidad
+-- continúan después del mayor valor cargado para no chocar con los datos nuevos.
+ALTER TABLE EMPRESA  MODIFY EMPRESA_ID  GENERATED BY DEFAULT ON NULL AS IDENTITY (START WITH LIMIT VALUE);
+ALTER TABLE SUCURSAL MODIFY SUCURSAL_ID GENERATED BY DEFAULT ON NULL AS IDENTITY (START WITH LIMIT VALUE);
+ALTER TABLE EQUIPO   MODIFY EQUIPO_ID   GENERATED BY DEFAULT ON NULL AS IDENTITY (START WITH LIMIT VALUE);
+COMMIT;
+
+-- ---------------------------------------------------------------------
+-- db/org/V5__feriados_chile.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ORG;
+-- =====================================================================
+-- TurnoJusto · Esquema ORG · ms-organizacion
+-- V5 · Carga inicial de feriados de Chile (F6 · Sprint 2, Semana 6)
+-- Se ejecuta conectado como el usuario dueño ORG (Flyway).
+-- =====================================================================
+-- El plan de riesgos indicaba no depender de una API externa de feriados en el
+-- momento de generar turnos: los feriados se cargan aquí y ms-asignacion los
+-- consulta a ms-organizacion. Los feriados nacionales y regionales son datos
+-- comunes a todas las empresas (EMPRESA_ID nulo) y solo se cambian con una nueva
+-- migración. Los "días especiales" de una sucursal los registra el Administrador
+-- o el Coordinador desde la aplicación (ALCANCE = 'SUCURSAL').
+-- Fuente: calendario oficial de feriados 2026 (16 nacionales, 5 irrenunciables
+-- según la Ley 19.973) y feriados de 2027 ya fijados por ley.
+-- El feriado del 20 de agosto es comunal (Chillán y Chillán Viejo) y no se carga,
+-- porque el modelo maneja alcance nacional, regional o de sucursal; si una
+-- sucursal está en esas comunas se registra como día especial.
+-- =====================================================================
+
+-- Mejora del modelo: un feriado nacional o regional no se repite en la misma fecha
+-- aunque REGION_CODIGO y SUCURSAL_ID sean nulos (UQ_FERIADO_1 no lo garantiza
+-- cuando ambas columnas son nulas para el mismo alcance).
+CREATE UNIQUE INDEX UX_FERIADO_COMUN ON FERIADO (
+    CASE WHEN ALCANCE IN ('NACIONAL','REGIONAL') THEN FECHA END,
+    CASE WHEN ALCANCE IN ('NACIONAL','REGIONAL') THEN ALCANCE END,
+    CASE WHEN ALCANCE IN ('NACIONAL','REGIONAL') THEN NVL(REGION_CODIGO, '-') END);
+CREATE INDEX IX_FER_FECHA ON FERIADO (FECHA);
+CREATE INDEX IX_FER_EMPRESA_SUCURSAL ON FERIADO (EMPRESA_ID, SUCURSAL_ID, FECHA);
+ALTER TABLE FERIADO ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+COMMENT ON COLUMN FERIADO.VERSION IS 'Versión del registro para bloqueo optimista';
+
+-- 2026
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-01-01', 'Año Nuevo', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-04-03', 'Viernes Santo', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-04-04', 'Sábado Santo', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-05-01', 'Día Nacional del Trabajo', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-05-21', 'Día de las Glorias Navales', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-06-21', 'Día Nacional de los Pueblos Indígenas', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-06-29', 'San Pedro y San Pablo', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-07-16', 'Día de la Virgen del Carmen', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-08-15', 'Asunción de la Virgen', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-09-18', 'Independencia Nacional', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-09-19', 'Día de las Glorias del Ejército', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-10-12', 'Encuentro de Dos Mundos', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-10-31', 'Día de las Iglesias Evangélicas y Protestantes', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-11-01', 'Día de Todos los Santos', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-12-08', 'Inmaculada Concepción', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2026-12-25', 'Navidad', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (REGION_CODIGO, FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES ('CL-AP', DATE '2026-06-07', 'Asalto y Toma del Morro de Arica', 'REGIONAL', 0, 'migracion');
+
+-- 2027 (primer semestre)
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2027-01-01', 'Año Nuevo', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2027-03-26', 'Viernes Santo', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2027-03-27', 'Sábado Santo', 'NACIONAL', 0, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2027-05-01', 'Día Nacional del Trabajo', 'NACIONAL', 1, 'migracion');
+INSERT INTO FERIADO (FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR) VALUES (DATE '2027-05-21', 'Día de las Glorias Navales', 'NACIONAL', 0, 'migracion');
+
+-- ---------------------------------------------------------------------
+-- db/org/V6__datos_semilla_qa_sprint2.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ORG;
+-- =====================================================================
+-- TurnoJusto · Esquema ORG · Datos semilla del ambiente QA (Sprint 2)
+-- Se ejecuta conectado como el usuario dueño ORG (Flyway, solo perfil QA).
+-- =====================================================================
+
+-- Día especial de QA para el caso CP-32: el viernes 18-12-2026 solo aplica a Casa Matriz (Centro)
+INSERT INTO FERIADO (EMPRESA_ID, SUCURSAL_ID, FECHA, NOMBRE, ALCANCE, IRRENUNCIABLE, CREADO_POR)
+  VALUES (1000, 1001, DATE '2026-12-18', 'Inventario anual de Casa Matriz', 'SUCURSAL', 0, 'semilla');
+
+-- ---------------------------------------------------------------------
+-- db/emp/V1__crear_esquema_emp.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = EMP;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema EMP · ms-empleados · Empleados
+-- =====================================================================
+
+-- Migración Flyway V1: se ejecuta conectado como el usuario dueño EMP.
+-- Convenciones: PK_<tabla>, FK_<hija>_<padre>, UQ_<tabla>_n, CK_<tabla>_n, IX_<tabla>_<col>.
+-- Las referencias a otros microservicios se guardan como identificadores sin FK (base de datos por servicio).
+
+-- ---------------------------------------------------------------------
+-- EMPLEADO: Ficha del trabajador y su ubicación actual
+-- ---------------------------------------------------------------------
+CREATE TABLE EMPLEADO (
+    EMPLEADO_ID                NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19),
+    USUARIO_OID                VARCHAR2(36),
+    RUT                        VARCHAR2(12) NOT NULL,
+    NOMBRES                    VARCHAR2(80) NOT NULL,
+    APELLIDOS                  VARCHAR2(80) NOT NULL,
+    CORREO                     VARCHAR2(254) NOT NULL,
+    TELEFONO                   VARCHAR2(20),
+    CARGO                      VARCHAR2(80),
+    ROL                        VARCHAR2(15) DEFAULT 'EMPLEADO' NOT NULL,
+    FECHA_INGRESO_ROTACION     DATE NOT NULL,
+    ESTADO                     VARCHAR2(10) DEFAULT 'ACTIVO' NOT NULL,
+    FECHA_DESACTIVACION        DATE,
+    MOTIVO_DESACTIVACION       VARCHAR2(200),
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_EMPLEADO PRIMARY KEY (EMPLEADO_ID),
+    CONSTRAINT UQ_EMPLEADO_USUARIO_OID UNIQUE (USUARIO_OID),
+    CONSTRAINT CK_EMPLEADO_1 CHECK (ROL IN ('ADMINISTRADOR','COORDINADOR','EMPLEADO')),
+    CONSTRAINT CK_EMPLEADO_2 CHECK (ESTADO IN ('ACTIVO','INACTIVO')),
+    CONSTRAINT UQ_EMPLEADO_1 UNIQUE (EMPRESA_ID, RUT),
+    CONSTRAINT UQ_EMPLEADO_2 UNIQUE (EMPRESA_ID, CORREO),
+    CONSTRAINT CK_EMPLEADO_3 CHECK (ESTADO = 'ACTIVO' OR FECHA_DESACTIVACION IS NOT NULL)
+);
+COMMENT ON TABLE EMPLEADO IS 'Ficha del trabajador y su ubicación actual';
+COMMENT ON COLUMN EMPLEADO.EMPLEADO_ID IS 'Identificador del empleado';
+COMMENT ON COLUMN EMPLEADO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN EMPLEADO.SUCURSAL_ID IS 'Sucursal actual';
+COMMENT ON COLUMN EMPLEADO.EQUIPO_ID IS 'Equipo actual, o nulo si aún no tiene equipo';
+COMMENT ON COLUMN EMPLEADO.USUARIO_OID IS 'Object ID del usuario en Entra External ID';
+COMMENT ON COLUMN EMPLEADO.RUT IS 'RUT del trabajador';
+COMMENT ON COLUMN EMPLEADO.NOMBRES IS 'Nombres';
+COMMENT ON COLUMN EMPLEADO.APELLIDOS IS 'Apellidos';
+COMMENT ON COLUMN EMPLEADO.CORREO IS 'Correo para avisos e inicio de sesión';
+COMMENT ON COLUMN EMPLEADO.TELEFONO IS 'Teléfono móvil';
+COMMENT ON COLUMN EMPLEADO.CARGO IS 'Cargo';
+COMMENT ON COLUMN EMPLEADO.ROL IS 'Rol de aplicación (espejo del app role de Entra)';
+COMMENT ON COLUMN EMPLEADO.FECHA_INGRESO_ROTACION IS 'Desde cuándo cuenta para la rotación';
+COMMENT ON COLUMN EMPLEADO.ESTADO IS 'Estado del trabajador';
+COMMENT ON COLUMN EMPLEADO.FECHA_DESACTIVACION IS 'Fecha en que deja la rotación';
+COMMENT ON COLUMN EMPLEADO.MOTIVO_DESACTIVACION IS 'Motivo de la desactivación';
+COMMENT ON COLUMN EMPLEADO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN EMPLEADO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN EMPLEADO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN EMPLEADO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_EMP_SUCURSAL_ID ON EMPLEADO (SUCURSAL_ID);
+CREATE INDEX IX_EMP_EQUIPO_ID ON EMPLEADO (EQUIPO_ID);
+
+-- ---------------------------------------------------------------------
+-- TRASLADO: Historial de cambios de sucursal o equipo
+-- ---------------------------------------------------------------------
+CREATE TABLE TRASLADO (
+    TRASLADO_ID                NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    SUCURSAL_ORIGEN_ID         NUMBER(19) NOT NULL,
+    SUCURSAL_DESTINO_ID        NUMBER(19) NOT NULL,
+    EQUIPO_ORIGEN_ID           NUMBER(19),
+    EQUIPO_DESTINO_ID          NUMBER(19),
+    FECHA_EFECTIVA             DATE NOT NULL,
+    MOTIVO                     VARCHAR2(200),
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_TRASLADO PRIMARY KEY (TRASLADO_ID),
+    CONSTRAINT FK_TRA_EMP_EMPLEA FOREIGN KEY (EMPLEADO_ID) REFERENCES EMPLEADO (EMPLEADO_ID),
+    CONSTRAINT CK_TRASLADO_1 CHECK (SUCURSAL_ORIGEN_ID <> SUCURSAL_DESTINO_ID OR NVL(EQUIPO_ORIGEN_ID,-1) <> NVL(EQUIPO_DESTINO_ID,-1))
+);
+COMMENT ON TABLE TRASLADO IS 'Historial de cambios de sucursal o equipo';
+COMMENT ON COLUMN TRASLADO.TRASLADO_ID IS 'Identificador del traslado';
+COMMENT ON COLUMN TRASLADO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN TRASLADO.EMPLEADO_ID IS 'Empleado trasladado';
+COMMENT ON COLUMN TRASLADO.SUCURSAL_ORIGEN_ID IS 'Sucursal de origen';
+COMMENT ON COLUMN TRASLADO.SUCURSAL_DESTINO_ID IS 'Sucursal de destino';
+COMMENT ON COLUMN TRASLADO.EQUIPO_ORIGEN_ID IS 'Equipo de origen';
+COMMENT ON COLUMN TRASLADO.EQUIPO_DESTINO_ID IS 'Equipo de destino';
+COMMENT ON COLUMN TRASLADO.FECHA_EFECTIVA IS 'Desde cuándo rige el traslado';
+COMMENT ON COLUMN TRASLADO.MOTIVO IS 'Motivo del traslado';
+COMMENT ON COLUMN TRASLADO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN TRASLADO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN TRASLADO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN TRASLADO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_TRA_EMPRESA_ID ON TRASLADO (EMPRESA_ID);
+CREATE INDEX IX_TRA_EMPLEADO_ID ON TRASLADO (EMPLEADO_ID);
+CREATE INDEX IX_TRA_SUCURSAL_ORIGEN_ID ON TRASLADO (SUCURSAL_ORIGEN_ID);
+CREATE INDEX IX_TRA_SUCURSAL_DESTINO_ID ON TRASLADO (SUCURSAL_DESTINO_ID);
+CREATE INDEX IX_TRA_EQUIPO_ORIGEN_ID ON TRASLADO (EQUIPO_ORIGEN_ID);
+CREATE INDEX IX_TRA_EQUIPO_DESTINO_ID ON TRASLADO (EQUIPO_DESTINO_ID);
+
+-- ---------------------------------------------------------------------
+-- DISPONIBILIDAD: Fechas en que el empleado no puede cubrir turno
+-- ---------------------------------------------------------------------
+CREATE TABLE DISPONIBILIDAD (
+    DISPONIBILIDAD_ID          NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    FECHA_DESDE                DATE NOT NULL,
+    FECHA_HASTA                DATE NOT NULL,
+    TIPO                       VARCHAR2(12) NOT NULL,
+    MOTIVO                     VARCHAR2(200),
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_DISPONIBILIDAD PRIMARY KEY (DISPONIBILIDAD_ID),
+    CONSTRAINT FK_DIS_EMP_EMPLEA FOREIGN KEY (EMPLEADO_ID) REFERENCES EMPLEADO (EMPLEADO_ID),
+    CONSTRAINT CK_DISPONIBILIDAD_1 CHECK (TIPO IN ('NO_PUEDE','VACACIONES','LICENCIA','PERMISO')),
+    CONSTRAINT CK_DISPONIBILIDAD_2 CHECK (FECHA_HASTA >= FECHA_DESDE)
+);
+COMMENT ON TABLE DISPONIBILIDAD IS 'Fechas en que el empleado no puede cubrir turno';
+COMMENT ON COLUMN DISPONIBILIDAD.DISPONIBILIDAD_ID IS 'Identificador del registro';
+COMMENT ON COLUMN DISPONIBILIDAD.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN DISPONIBILIDAD.SUCURSAL_ID IS 'Sucursal del empleado al registrar';
+COMMENT ON COLUMN DISPONIBILIDAD.EMPLEADO_ID IS 'Empleado';
+COMMENT ON COLUMN DISPONIBILIDAD.FECHA_DESDE IS 'Primer día sin disponibilidad';
+COMMENT ON COLUMN DISPONIBILIDAD.FECHA_HASTA IS 'Último día sin disponibilidad';
+COMMENT ON COLUMN DISPONIBILIDAD.TIPO IS 'Tipo de restricción';
+COMMENT ON COLUMN DISPONIBILIDAD.MOTIVO IS 'Detalle opcional (sin datos de salud)';
+COMMENT ON COLUMN DISPONIBILIDAD.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN DISPONIBILIDAD.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN DISPONIBILIDAD.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN DISPONIBILIDAD.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_DIS_EMPRESA_ID ON DISPONIBILIDAD (EMPRESA_ID);
+CREATE INDEX IX_DIS_SUCURSAL_ID ON DISPONIBILIDAD (SUCURSAL_ID);
+CREATE INDEX IX_DIS_EMPLEADO_ID ON DISPONIBILIDAD (EMPLEADO_ID);
+
+-- ---------------------------------------------------------------------
+-- OUTBOX_EVENTO: Eventos pendientes de publicar en Service Bus (patrón outbox)
+-- ---------------------------------------------------------------------
+CREATE TABLE OUTBOX_EVENTO (
+    EVENTO_ID                  VARCHAR2(36) NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    TIPO_EVENTO                VARCHAR2(40) NOT NULL,
+    AGREGADO_ID                NUMBER(19) NOT NULL,
+    CARGA                      CLOB NOT NULL,
+    ESTADO                     VARCHAR2(10) DEFAULT 'PENDIENTE' NOT NULL,
+    INTENTOS                   NUMBER(3) DEFAULT 0 NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    PUBLICADO_EN               TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT PK_OUTBOX_EVENTO PRIMARY KEY (EVENTO_ID),
+    CONSTRAINT CK_OUTBOX_EVENTO_1 CHECK (CARGA IS JSON),
+    CONSTRAINT CK_OUTBOX_EVENTO_2 CHECK (ESTADO IN ('PENDIENTE','PUBLICADO','ERROR'))
+);
+COMMENT ON TABLE OUTBOX_EVENTO IS 'Eventos pendientes de publicar en Service Bus (patrón outbox)';
+COMMENT ON COLUMN OUTBOX_EVENTO.EVENTO_ID IS 'UUID del evento (clave de idempotencia)';
+COMMENT ON COLUMN OUTBOX_EVENTO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN OUTBOX_EVENTO.TIPO_EVENTO IS 'EmpleadoTrasladado, EmpleadoDesactivado, etc.';
+COMMENT ON COLUMN OUTBOX_EVENTO.AGREGADO_ID IS 'Identificador del registro que originó el evento';
+COMMENT ON COLUMN OUTBOX_EVENTO.CARGA IS 'Contenido del evento en JSON';
+COMMENT ON COLUMN OUTBOX_EVENTO.ESTADO IS 'Estado de publicación';
+COMMENT ON COLUMN OUTBOX_EVENTO.INTENTOS IS 'Reintentos de publicación';
+COMMENT ON COLUMN OUTBOX_EVENTO.CREADO_EN IS 'Momento de creación';
+COMMENT ON COLUMN OUTBOX_EVENTO.PUBLICADO_EN IS 'Momento de publicación';
+CREATE INDEX IX_OUTEVE_EMPRESA_ID ON OUTBOX_EVENTO (EMPRESA_ID);
+
+-- Permisos mínimos para el usuario de ejecución del microservicio (sin DDL)
+GRANT SELECT, INSERT, UPDATE, DELETE ON EMPLEADO TO EMP_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TRASLADO TO EMP_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON DISPONIBILIDAD TO EMP_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON OUTBOX_EVENTO TO EMP_APP;
+
+-- ---------------------------------------------------------------------
+-- db/emp/V2__mejoras_sprint1.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = EMP;
+-- =====================================================================
+-- TurnoJusto · Esquema EMP · ms-empleados
+-- V2 · Mejoras al modelo detectadas al programar el Sprint 1 (Semana 5)
+-- Se ejecuta conectado como el usuario dueño EMP (Flyway).
+-- =====================================================================
+-- Cambios respecto de la versión entregada en la Semana 4:
+--   1. Columna VERSION para control de concurrencia optimista (@Version en JPA).
+--   2. Formato normalizado del RUT y del correo.
+--   3. La fecha de desactivación no puede ser anterior al ingreso a la rotación.
+--   4. Índices para la búsqueda de empleados (empresa + estado, apellidos sin
+--      distinguir mayúsculas) y para el publicador del outbox.
+-- =====================================================================
+
+-- 1. Control de concurrencia optimista
+ALTER TABLE EMPLEADO ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+COMMENT ON COLUMN EMPLEADO.VERSION IS 'Versión del registro para bloqueo optimista';
+
+-- 2. Formatos
+ALTER TABLE EMPLEADO ADD CONSTRAINT CK_EMPLEADO_4
+    CHECK (REGEXP_LIKE(RUT, '^[1-9][0-9]{6,7}-[0-9K]$'));
+ALTER TABLE EMPLEADO ADD CONSTRAINT CK_EMPLEADO_5
+    CHECK (REGEXP_LIKE(CORREO, '^[^@ ]+@[^@ ]+\.[^@ ]+$'));
+COMMENT ON COLUMN EMPLEADO.RUT IS 'RUT normalizado sin puntos, con guion y DV (12345678-5); el DV lo valida la API';
+COMMENT ON COLUMN EMPLEADO.CORREO IS 'Correo en minúsculas; al primer ingreso vincula la cuenta de Entra (USUARIO_OID)';
+
+-- 3. Coherencia de fechas
+ALTER TABLE EMPLEADO ADD CONSTRAINT CK_EMPLEADO_6
+    CHECK (FECHA_DESACTIVACION IS NULL OR FECHA_DESACTIVACION >= FECHA_INGRESO_ROTACION);
+
+-- 4. Índices
+CREATE INDEX IX_EMP_EMPRESA_ESTADO ON EMPLEADO (EMPRESA_ID, ESTADO, SUCURSAL_ID);
+CREATE INDEX IX_EMP_BUSQUEDA ON EMPLEADO (EMPRESA_ID, UPPER(APELLIDOS));
+CREATE INDEX IX_OUTEVE_PENDIENTES ON OUTBOX_EVENTO (ESTADO, CREADO_EN);
+
+-- ---------------------------------------------------------------------
+-- db/emp/V3__datos_semilla_qa.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = EMP;
+-- =====================================================================
+-- TurnoJusto · Esquema EMP · Datos semilla del ambiente QA (Sprint 1)
+-- Empresa ficticia para pruebas y revisión docente. No contiene datos reales:
+-- nombres y RUT son inventados (los RUT tienen dígito verificador válido).
+-- Se ejecuta conectado como el usuario dueño EMP (Flyway, solo perfil QA).
+-- =====================================================================
+
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3000, 1000, 1001, NULL, '15234567-4', 'Cristobal', 'Camps de la Maza', 'cri.camps@duocuc.cl', '+56912345678', 'Administrador de la plataforma', 'ADMINISTRADOR', DATE '2026-01-05', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3001, 1000, 1001, 2001, '15965788-4', 'Carlos', 'Soto Fuentes', 'coordinador.demo@camps.cl', '+56912346789', 'Supervisor de cajas', 'COORDINADOR', DATE '2026-01-05', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3002, 1000, 1001, 2001, '16697009-1', 'Valentina', 'Rojas Díaz', 'empleado.demo@camps.cl', '+56912347900', 'Cajera', 'EMPLEADO', DATE '2026-02-02', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3003, 1000, 1001, 2001, '17428230-7', 'Matías', 'González Pérez', 'matias.gonzalez@losandes-demo.cl', '+56912349011', 'Cajero', 'EMPLEADO', DATE '2026-02-02', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3004, 1000, 1001, 2001, '18159451-9', 'Camila', 'Contreras Silva', 'camila.contreras@losandes-demo.cl', '+56912350122', 'Cajera', 'EMPLEADO', DATE '2026-03-09', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3005, 1000, 1001, 2001, '18890672-9', 'Benjamín', 'Martínez Lagos', 'benjamin.martinez@losandes-demo.cl', '+56912351233', 'Cajero', 'EMPLEADO', DATE '2026-04-01', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3006, 1000, 1001, 2002, '19621893-9', 'Sofía', 'Sepúlveda Vera', 'sofia.sepulveda@losandes-demo.cl', '+56912352344', 'Encargada de bodega', 'COORDINADOR', DATE '2026-01-12', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3007, 1000, 1001, 2002, '20353114-1', 'Diego', 'Morales Castro', 'diego.morales@losandes-demo.cl', '+56912353455', 'Bodeguero', 'EMPLEADO', DATE '2026-02-16', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3008, 1000, 1001, 2002, '21084335-3', 'Javiera', 'Araya Núñez', 'javiera.araya@losandes-demo.cl', '+56912354566', 'Bodeguera', 'EMPLEADO', DATE '2026-05-04', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3009, 1000, 1002, 2003, '21815556-1', 'Felipe', 'Torres Herrera', 'felipe.torres@losandes-demo.cl', '+56912355677', 'Supervisor de cajas', 'COORDINADOR', DATE '2026-01-19', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3010, 1000, 1002, 2003, '22546777-3', 'Antonia', 'Espinoza Paredes', 'antonia.espinoza@losandes-demo.cl', '+56912356788', 'Cajera', 'EMPLEADO', DATE '2026-03-02', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3011, 1000, 1002, 2003, '23277998-5', 'Tomás', 'Valenzuela Cortés', 'tomas.valenzuela@losandes-demo.cl', '+56912357899', 'Cajero', 'EMPLEADO', DATE '2026-06-01', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3012, 1000, 1002, 2004, '24009219-0', 'Isidora', 'Castillo Bravo', 'isidora.castillo@losandes-demo.cl', '+56912359010', 'Ejecutiva de atención', 'COORDINADOR', DATE '2026-02-09', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3013, 1000, 1002, 2004, '24740440-6', 'Joaquín', 'Fernández Pino', 'joaquin.fernandez@losandes-demo.cl', '+56912360121', 'Ejecutivo de atención', 'EMPLEADO', DATE '2026-07-06', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3014, 1000, 1003, 2005, '25471661-8', 'Martina', 'Gutiérrez Olivares', 'martina.gutierrez@losandes-demo.cl', '+56912361232', 'Supervisora de cajas', 'COORDINADOR', DATE '2026-01-26', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3015, 1000, 1003, 2005, '26202882-8', 'Vicente', 'Pizarro Alarcón', 'vicente.pizarro@losandes-demo.cl', '+56912362343', 'Cajero', 'EMPLEADO', DATE '2026-04-13', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, CREADO_POR)
+  VALUES (3016, 1000, 1003, 2005, '26934103-3', 'Florencia', 'Carrasco Medina', 'florencia.carrasco@losandes-demo.cl', '+56912363454', 'Cajera', 'EMPLEADO', DATE '2026-08-03', 'ACTIVO', 'semilla');
+INSERT INTO EMPLEADO (EMPLEADO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, RUT, NOMBRES, APELLIDOS, CORREO, TELEFONO, CARGO, ROL, FECHA_INGRESO_ROTACION, ESTADO, FECHA_DESACTIVACION, MOTIVO_DESACTIVACION, CREADO_POR)
+  VALUES (3017, 1000, 1003, 2005, '27665324-5', 'Agustín', 'Navarro Riquelme', 'agustin.navarro@losandes-demo.cl', '+56912364565', 'Cajero', 'EMPLEADO', DATE '2026-03-16', 'INACTIVO', DATE '2026-10-31', 'Término de contrato', 'semilla');
+INSERT INTO TRASLADO (EMPRESA_ID, EMPLEADO_ID, SUCURSAL_ORIGEN_ID, SUCURSAL_DESTINO_ID, EQUIPO_ORIGEN_ID, EQUIPO_DESTINO_ID, FECHA_EFECTIVA, MOTIVO, CREADO_POR)
+  VALUES (1000, 3011, 1001, 1002, 2001, 2003, DATE '2026-06-01', 'Apertura de cajas adicionales en Maipú', 'semilla');
+INSERT INTO DISPONIBILIDAD (EMPRESA_ID, SUCURSAL_ID, EMPLEADO_ID, FECHA_DESDE, FECHA_HASTA, TIPO, MOTIVO, CREADO_POR)
+  VALUES (1000, 1001, 3004, DATE '2026-12-22', DATE '2026-12-31', 'VACACIONES', 'Vacaciones de fin de año', 'semilla');
+
+ALTER TABLE EMPLEADO MODIFY EMPLEADO_ID GENERATED BY DEFAULT ON NULL AS IDENTITY (START WITH LIMIT VALUE);
+COMMIT;
+
+-- ---------------------------------------------------------------------
+-- db/emp/V4__disponibilidad_sprint2.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = EMP;
+-- =====================================================================
+-- TurnoJusto · Esquema EMP · ms-empleados
+-- V4 · Disponibilidad de los empleados (F7 · Sprint 2, Semana 6)
+-- Se ejecuta conectado como el usuario dueño EMP (Flyway).
+-- =====================================================================
+-- Cambios respecto de V1:
+--   1. VERSION para control de concurrencia optimista.
+--   2. Índice por empleado y rango de fechas, y por empresa + sucursal + fechas,
+--      que es como consulta ms-asignacion al generar la propuesta de un equipo.
+--   3. El motivo es opcional y no debe contener datos de salud (Ley 21.719); se
+--      limita el largo y se deja documentado en el comentario de la columna.
+--   4. Datos de QA para los casos CP-14 (indisponibilidad) del Sprint 2.
+-- =====================================================================
+
+ALTER TABLE DISPONIBILIDAD ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+COMMENT ON COLUMN DISPONIBILIDAD.VERSION IS 'Versión del registro para bloqueo optimista';
+CREATE INDEX IX_DIS_EMPLEADO_FECHAS ON DISPONIBILIDAD (EMPLEADO_ID, FECHA_DESDE, FECHA_HASTA);
+CREATE INDEX IX_DIS_EMPRESA_FECHAS ON DISPONIBILIDAD (EMPRESA_ID, SUCURSAL_ID, FECHA_HASTA, FECHA_DESDE);
+
+-- QA · CP-14: Matías González (Cajas, Casa Matriz) no puede los viernes 4 y 11 de diciembre.
+-- Camila Contreras ya tiene vacaciones del 22 al 31 de diciembre (semilla del Sprint 1).
+INSERT INTO DISPONIBILIDAD (EMPRESA_ID, SUCURSAL_ID, EMPLEADO_ID, FECHA_DESDE, FECHA_HASTA, TIPO, MOTIVO, CREADO_POR)
+  VALUES (1000, 1001, 3003, DATE '2026-12-04', DATE '2026-12-04', 'NO_PUEDE', 'Examen de la universidad', 'semilla');
+INSERT INTO DISPONIBILIDAD (EMPRESA_ID, SUCURSAL_ID, EMPLEADO_ID, FECHA_DESDE, FECHA_HASTA, TIPO, MOTIVO, CREADO_POR)
+  VALUES (1000, 1001, 3003, DATE '2026-12-11', DATE '2026-12-11', 'NO_PUEDE', 'Examen de la universidad', 'semilla');
+
+-- ---------------------------------------------------------------------
+-- db/tur/V1__crear_esquema_tur.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = TUR;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema TUR · ms-turnos · Turnos, calendario y reemplazos
+-- =====================================================================
+
+-- Migración Flyway V1: se ejecuta conectado como el usuario dueño TUR.
+-- Convenciones: PK_<tabla>, FK_<hija>_<padre>, UQ_<tabla>_n, CK_<tabla>_n, IX_<tabla>_<col>.
+-- Las referencias a otros microservicios se guardan como identificadores sin FK (base de datos por servicio).
+
+-- ---------------------------------------------------------------------
+-- CONFIG_TURNO: Turno tipo de un equipo: día, horario y dotación
+-- ---------------------------------------------------------------------
+CREATE TABLE CONFIG_TURNO (
+    CONFIG_TURNO_ID            NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19) NOT NULL,
+    NOMBRE                     VARCHAR2(60) NOT NULL,
+    DIA_SEMANA                 NUMBER(1) NOT NULL,
+    HORA_INICIO                VARCHAR2(5) NOT NULL,
+    HORA_FIN                   VARCHAR2(5) NOT NULL,
+    PERSONAS_REQUERIDAS        NUMBER(2) NOT NULL,
+    VIGENTE_DESDE              DATE NOT NULL,
+    VIGENTE_HASTA              DATE,
+    ACTIVO                     NUMBER(1) DEFAULT 1 NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_CONFIG_TURNO PRIMARY KEY (CONFIG_TURNO_ID),
+    CONSTRAINT CK_CONFIG_TURNO_1 CHECK (DIA_SEMANA BETWEEN 1 AND 7),
+    CONSTRAINT CK_CONFIG_TURNO_2 CHECK (REGEXP_LIKE(HORA_INICIO, '^([01][0-9]|2[0-3]):[0-5][0-9]$')),
+    CONSTRAINT CK_CONFIG_TURNO_3 CHECK (REGEXP_LIKE(HORA_FIN, '^([01][0-9]|2[0-3]):[0-5][0-9]$')),
+    CONSTRAINT CK_CONFIG_TURNO_4 CHECK (PERSONAS_REQUERIDAS BETWEEN 1 AND 20),
+    CONSTRAINT CK_CONFIG_TURNO_5 CHECK (ACTIVO IN (0,1)),
+    CONSTRAINT UQ_CONFIG_TURNO_1 UNIQUE (EQUIPO_ID, DIA_SEMANA, HORA_INICIO, VIGENTE_DESDE),
+    CONSTRAINT CK_CONFIG_TURNO_6 CHECK (HORA_FIN <> HORA_INICIO),
+    CONSTRAINT CK_CONFIG_TURNO_7 CHECK (VIGENTE_HASTA IS NULL OR VIGENTE_HASTA >= VIGENTE_DESDE)
+);
+COMMENT ON TABLE CONFIG_TURNO IS 'Turno tipo de un equipo: día, horario y dotación';
+COMMENT ON COLUMN CONFIG_TURNO.CONFIG_TURNO_ID IS 'Identificador del turno tipo';
+COMMENT ON COLUMN CONFIG_TURNO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN CONFIG_TURNO.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN CONFIG_TURNO.EQUIPO_ID IS 'Equipo que cubre el turno';
+COMMENT ON COLUMN CONFIG_TURNO.NOMBRE IS 'Nombre visible (Turno viernes tarde)';
+COMMENT ON COLUMN CONFIG_TURNO.DIA_SEMANA IS '1 = lunes ... 7 = domingo (ISO 8601)';
+COMMENT ON COLUMN CONFIG_TURNO.HORA_INICIO IS 'Hora de inicio HH24:MI';
+COMMENT ON COLUMN CONFIG_TURNO.HORA_FIN IS 'Hora de término HH24:MI (si es menor que el inicio, cruza la medianoche)';
+COMMENT ON COLUMN CONFIG_TURNO.PERSONAS_REQUERIDAS IS 'Dotación por turno';
+COMMENT ON COLUMN CONFIG_TURNO.VIGENTE_DESDE IS 'Inicio de vigencia';
+COMMENT ON COLUMN CONFIG_TURNO.VIGENTE_HASTA IS 'Fin de vigencia, o nulo si está vigente';
+COMMENT ON COLUMN CONFIG_TURNO.ACTIVO IS '1 si el turno está activo';
+COMMENT ON COLUMN CONFIG_TURNO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN CONFIG_TURNO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN CONFIG_TURNO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN CONFIG_TURNO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_CONTUR_EMPRESA_ID ON CONFIG_TURNO (EMPRESA_ID);
+CREATE INDEX IX_CONTUR_SUCURSAL_ID ON CONFIG_TURNO (SUCURSAL_ID);
+
+-- ---------------------------------------------------------------------
+-- CALENDARIO: Versión publicada (o borrador) del calendario mensual de un equipo
+-- ---------------------------------------------------------------------
+CREATE TABLE CALENDARIO (
+    CALENDARIO_ID              NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19) NOT NULL,
+    ANIO                       NUMBER(4) NOT NULL,
+    MES                        NUMBER(2) NOT NULL,
+    VERSION                    NUMBER(3) DEFAULT 1 NOT NULL,
+    ESTADO                     VARCHAR2(12) DEFAULT 'BORRADOR' NOT NULL,
+    PROPUESTA_ID               NUMBER(19),
+    PUBLICADO_EN               TIMESTAMP WITH TIME ZONE,
+    PUBLICADO_POR              VARCHAR2(36),
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_CALENDARIO PRIMARY KEY (CALENDARIO_ID),
+    CONSTRAINT CK_CALENDARIO_1 CHECK (ANIO BETWEEN 2024 AND 2100),
+    CONSTRAINT CK_CALENDARIO_2 CHECK (MES BETWEEN 1 AND 12),
+    CONSTRAINT CK_CALENDARIO_3 CHECK (ESTADO IN ('BORRADOR','PUBLICADO','REEMPLAZADO')),
+    CONSTRAINT UQ_CALENDARIO_1 UNIQUE (EQUIPO_ID, ANIO, MES, VERSION)
+);
+COMMENT ON TABLE CALENDARIO IS 'Versión publicada (o borrador) del calendario mensual de un equipo';
+COMMENT ON COLUMN CALENDARIO.CALENDARIO_ID IS 'Identificador del calendario';
+COMMENT ON COLUMN CALENDARIO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN CALENDARIO.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN CALENDARIO.EQUIPO_ID IS 'Equipo';
+COMMENT ON COLUMN CALENDARIO.ANIO IS 'Año';
+COMMENT ON COLUMN CALENDARIO.MES IS 'Mes';
+COMMENT ON COLUMN CALENDARIO.VERSION IS 'Versión del calendario del mes';
+COMMENT ON COLUMN CALENDARIO.ESTADO IS 'Estado';
+COMMENT ON COLUMN CALENDARIO.PROPUESTA_ID IS 'Propuesta de ms-asignacion que le dio origen';
+COMMENT ON COLUMN CALENDARIO.PUBLICADO_EN IS 'Momento de publicación';
+COMMENT ON COLUMN CALENDARIO.PUBLICADO_POR IS 'OID de quien publicó';
+COMMENT ON COLUMN CALENDARIO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN CALENDARIO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN CALENDARIO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN CALENDARIO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_CAL_EMPRESA_ID ON CALENDARIO (EMPRESA_ID);
+CREATE INDEX IX_CAL_SUCURSAL_ID ON CALENDARIO (SUCURSAL_ID);
+CREATE INDEX IX_CAL_PROPUESTA_ID ON CALENDARIO (PROPUESTA_ID);
+
+-- ---------------------------------------------------------------------
+-- ASIGNACION_TURNO: Persona asignada a un turno en una fecha del calendario
+-- ---------------------------------------------------------------------
+CREATE TABLE ASIGNACION_TURNO (
+    ASIGNACION_TURNO_ID        NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    CALENDARIO_ID              NUMBER(19) NOT NULL,
+    CONFIG_TURNO_ID            NUMBER(19) NOT NULL,
+    FECHA                      DATE NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    EMPLEADO_EFECTIVO_ID       NUMBER(19),
+    ESTADO                     VARCHAR2(12) DEFAULT 'ASIGNADO' NOT NULL,
+    ES_EXCEPCION               NUMBER(1) DEFAULT 0 NOT NULL,
+    MOTIVO_EXCEPCION           VARCHAR2(200),
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_ASIGNACION_TURNO PRIMARY KEY (ASIGNACION_TURNO_ID),
+    CONSTRAINT FK_ASITUR_CAL_CALEND FOREIGN KEY (CALENDARIO_ID) REFERENCES CALENDARIO (CALENDARIO_ID),
+    CONSTRAINT FK_ASITUR_CONTUR_CONFIG FOREIGN KEY (CONFIG_TURNO_ID) REFERENCES CONFIG_TURNO (CONFIG_TURNO_ID),
+    CONSTRAINT CK_ASIGNACION_TURNO_1 CHECK (ESTADO IN ('ASIGNADO','REEMPLAZADO','CUMPLIDO','LIBERADO')),
+    CONSTRAINT CK_ASIGNACION_TURNO_2 CHECK (ES_EXCEPCION IN (0,1)),
+    CONSTRAINT UQ_ASIGNACION_TURNO_1 UNIQUE (CALENDARIO_ID, CONFIG_TURNO_ID, FECHA, EMPLEADO_ID)
+);
+COMMENT ON TABLE ASIGNACION_TURNO IS 'Persona asignada a un turno en una fecha del calendario';
+COMMENT ON COLUMN ASIGNACION_TURNO.ASIGNACION_TURNO_ID IS 'Identificador de la asignación';
+COMMENT ON COLUMN ASIGNACION_TURNO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN ASIGNACION_TURNO.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN ASIGNACION_TURNO.CALENDARIO_ID IS 'Calendario al que pertenece';
+COMMENT ON COLUMN ASIGNACION_TURNO.CONFIG_TURNO_ID IS 'Turno tipo';
+COMMENT ON COLUMN ASIGNACION_TURNO.FECHA IS 'Fecha del turno';
+COMMENT ON COLUMN ASIGNACION_TURNO.EMPLEADO_ID IS 'Persona asignada originalmente';
+COMMENT ON COLUMN ASIGNACION_TURNO.EMPLEADO_EFECTIVO_ID IS 'Quién cubrió realmente el turno (si hubo reemplazo)';
+COMMENT ON COLUMN ASIGNACION_TURNO.ESTADO IS 'Estado de la asignación';
+COMMENT ON COLUMN ASIGNACION_TURNO.ES_EXCEPCION IS '1 si se desvía del criterio de equidad';
+COMMENT ON COLUMN ASIGNACION_TURNO.MOTIVO_EXCEPCION IS 'Causa de la excepción';
+COMMENT ON COLUMN ASIGNACION_TURNO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN ASIGNACION_TURNO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN ASIGNACION_TURNO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN ASIGNACION_TURNO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_ASITUR_EMPRESA_ID ON ASIGNACION_TURNO (EMPRESA_ID);
+CREATE INDEX IX_ASITUR_SUCURSAL_ID ON ASIGNACION_TURNO (SUCURSAL_ID);
+CREATE INDEX IX_ASITUR_CONFIG_TURNO_ID ON ASIGNACION_TURNO (CONFIG_TURNO_ID);
+CREATE INDEX IX_ASITUR_EMPLEADO_ID ON ASIGNACION_TURNO (EMPLEADO_ID);
+CREATE INDEX IX_ASITUR_EMPLEADO_EFECTIVO_ID ON ASIGNACION_TURNO (EMPLEADO_EFECTIVO_ID);
+
+-- ---------------------------------------------------------------------
+-- REEMPLAZO: Solicitud de reemplazo de un turno y su resolución
+-- ---------------------------------------------------------------------
+CREATE TABLE REEMPLAZO (
+    REEMPLAZO_ID               NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    ASIGNACION_TURNO_ID        NUMBER(19) NOT NULL,
+    SOLICITANTE_ID             NUMBER(19) NOT NULL,
+    REEMPLAZANTE_ID            NUMBER(19) NOT NULL,
+    SUCURSAL_REEMPLAZANTE_ID   NUMBER(19) NOT NULL,
+    MOTIVO                     VARCHAR2(200) NOT NULL,
+    ESTADO                     VARCHAR2(10) DEFAULT 'SOLICITADO' NOT NULL,
+    RESUELTO_POR               VARCHAR2(36),
+    RESUELTO_EN                TIMESTAMP WITH TIME ZONE,
+    COMENTARIO_RESOLUCION      VARCHAR2(300),
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_REEMPLAZO PRIMARY KEY (REEMPLAZO_ID),
+    CONSTRAINT FK_REE_ASITUR_ASIGNA FOREIGN KEY (ASIGNACION_TURNO_ID) REFERENCES ASIGNACION_TURNO (ASIGNACION_TURNO_ID),
+    CONSTRAINT CK_REEMPLAZO_1 CHECK (ESTADO IN ('SOLICITADO','APROBADO','RECHAZADO','CANCELADO')),
+    CONSTRAINT CK_REEMPLAZO_2 CHECK (SOLICITANTE_ID <> REEMPLAZANTE_ID),
+    CONSTRAINT CK_REEMPLAZO_3 CHECK (ESTADO IN ('SOLICITADO','CANCELADO') OR (RESUELTO_POR IS NOT NULL AND RESUELTO_EN IS NOT NULL)),
+    CONSTRAINT CK_REEMPLAZO_4 CHECK (ESTADO <> 'RECHAZADO' OR COMENTARIO_RESOLUCION IS NOT NULL)
+);
+COMMENT ON TABLE REEMPLAZO IS 'Solicitud de reemplazo de un turno y su resolución';
+COMMENT ON COLUMN REEMPLAZO.REEMPLAZO_ID IS 'Identificador de la solicitud';
+COMMENT ON COLUMN REEMPLAZO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN REEMPLAZO.SUCURSAL_ID IS 'Sucursal del turno';
+COMMENT ON COLUMN REEMPLAZO.ASIGNACION_TURNO_ID IS 'Turno que se quiere ceder';
+COMMENT ON COLUMN REEMPLAZO.SOLICITANTE_ID IS 'Empleado que pide el reemplazo';
+COMMENT ON COLUMN REEMPLAZO.REEMPLAZANTE_ID IS 'Empleado que cubrirá el turno';
+COMMENT ON COLUMN REEMPLAZO.SUCURSAL_REEMPLAZANTE_ID IS 'Sucursal del reemplazante (apoyo entre sucursales)';
+COMMENT ON COLUMN REEMPLAZO.MOTIVO IS 'Motivo de la solicitud';
+COMMENT ON COLUMN REEMPLAZO.ESTADO IS 'Estado de la solicitud';
+COMMENT ON COLUMN REEMPLAZO.RESUELTO_POR IS 'OID del coordinador que resolvió';
+COMMENT ON COLUMN REEMPLAZO.RESUELTO_EN IS 'Momento de la resolución';
+COMMENT ON COLUMN REEMPLAZO.COMENTARIO_RESOLUCION IS 'Obligatorio si se rechaza';
+COMMENT ON COLUMN REEMPLAZO.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN REEMPLAZO.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN REEMPLAZO.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN REEMPLAZO.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_REE_EMPRESA_ID ON REEMPLAZO (EMPRESA_ID);
+CREATE INDEX IX_REE_SUCURSAL_ID ON REEMPLAZO (SUCURSAL_ID);
+CREATE INDEX IX_REE_ASIGNACION_TURNO_ID ON REEMPLAZO (ASIGNACION_TURNO_ID);
+CREATE INDEX IX_REE_SOLICITANTE_ID ON REEMPLAZO (SOLICITANTE_ID);
+CREATE INDEX IX_REE_REEMPLAZANTE_ID ON REEMPLAZO (REEMPLAZANTE_ID);
+CREATE INDEX IX_REE_SUCURSAL_REEMPLAZANTE_ID ON REEMPLAZO (SUCURSAL_REEMPLAZANTE_ID);
+
+-- ---------------------------------------------------------------------
+-- HISTORIAL_CAMBIO: Auditoría de cambios sobre calendarios y asignaciones
+-- ---------------------------------------------------------------------
+CREATE TABLE HISTORIAL_CAMBIO (
+    HISTORIAL_ID               NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    CALENDARIO_ID              NUMBER(19) NOT NULL,
+    ASIGNACION_TURNO_ID        NUMBER(19),
+    TIPO_CAMBIO                VARCHAR2(20) NOT NULL,
+    VALOR_ANTERIOR             CLOB,
+    VALOR_NUEVO                CLOB,
+    REALIZADO_POR              VARCHAR2(36) NOT NULL,
+    REALIZADO_EN               TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_HISTORIAL_CAMBIO PRIMARY KEY (HISTORIAL_ID),
+    CONSTRAINT FK_HISCAM_CAL_CALEND FOREIGN KEY (CALENDARIO_ID) REFERENCES CALENDARIO (CALENDARIO_ID),
+    CONSTRAINT FK_HISCAM_ASITUR_ASIGNA FOREIGN KEY (ASIGNACION_TURNO_ID) REFERENCES ASIGNACION_TURNO (ASIGNACION_TURNO_ID),
+    CONSTRAINT CK_HISTORIAL_CAMBIO_1 CHECK (TIPO_CAMBIO IN ('EDICION','PUBLICACION','REEMPLAZO','LIBERACION','REASIGNACION')),
+    CONSTRAINT CK_HISTORIAL_CAMBIO_2 CHECK (VALOR_ANTERIOR IS JSON),
+    CONSTRAINT CK_HISTORIAL_CAMBIO_3 CHECK (VALOR_NUEVO IS JSON)
+);
+COMMENT ON TABLE HISTORIAL_CAMBIO IS 'Auditoría de cambios sobre calendarios y asignaciones';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.HISTORIAL_ID IS 'Identificador del cambio';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.CALENDARIO_ID IS 'Calendario afectado';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.ASIGNACION_TURNO_ID IS 'Asignación afectada, si aplica';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.TIPO_CAMBIO IS 'Tipo de cambio';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.VALOR_ANTERIOR IS 'Estado previo en JSON';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.VALOR_NUEVO IS 'Estado nuevo en JSON';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.REALIZADO_POR IS 'OID de quien hizo el cambio';
+COMMENT ON COLUMN HISTORIAL_CAMBIO.REALIZADO_EN IS 'Momento del cambio';
+CREATE INDEX IX_HISCAM_EMPRESA_ID ON HISTORIAL_CAMBIO (EMPRESA_ID);
+CREATE INDEX IX_HISCAM_SUCURSAL_ID ON HISTORIAL_CAMBIO (SUCURSAL_ID);
+CREATE INDEX IX_HISCAM_CALENDARIO_ID ON HISTORIAL_CAMBIO (CALENDARIO_ID);
+CREATE INDEX IX_HISCAM_ASIGNACION_TURNO_ID ON HISTORIAL_CAMBIO (ASIGNACION_TURNO_ID);
+
+-- ---------------------------------------------------------------------
+-- OUTBOX_EVENTO: Eventos pendientes de publicar en Service Bus (patrón outbox)
+-- ---------------------------------------------------------------------
+CREATE TABLE OUTBOX_EVENTO (
+    EVENTO_ID                  VARCHAR2(36) NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    TIPO_EVENTO                VARCHAR2(40) NOT NULL,
+    AGREGADO_ID                NUMBER(19) NOT NULL,
+    CARGA                      CLOB NOT NULL,
+    ESTADO                     VARCHAR2(10) DEFAULT 'PENDIENTE' NOT NULL,
+    INTENTOS                   NUMBER(3) DEFAULT 0 NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    PUBLICADO_EN               TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT PK_OUTBOX_EVENTO PRIMARY KEY (EVENTO_ID),
+    CONSTRAINT CK_OUTBOX_EVENTO_1 CHECK (CARGA IS JSON),
+    CONSTRAINT CK_OUTBOX_EVENTO_2 CHECK (ESTADO IN ('PENDIENTE','PUBLICADO','ERROR'))
+);
+COMMENT ON TABLE OUTBOX_EVENTO IS 'Eventos pendientes de publicar en Service Bus (patrón outbox)';
+COMMENT ON COLUMN OUTBOX_EVENTO.EVENTO_ID IS 'UUID del evento (clave de idempotencia)';
+COMMENT ON COLUMN OUTBOX_EVENTO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN OUTBOX_EVENTO.TIPO_EVENTO IS 'TurnoPublicado, ReemplazoAprobado, ReemplazoRechazado';
+COMMENT ON COLUMN OUTBOX_EVENTO.AGREGADO_ID IS 'Identificador del registro que originó el evento';
+COMMENT ON COLUMN OUTBOX_EVENTO.CARGA IS 'Contenido del evento en JSON';
+COMMENT ON COLUMN OUTBOX_EVENTO.ESTADO IS 'Estado de publicación';
+COMMENT ON COLUMN OUTBOX_EVENTO.INTENTOS IS 'Reintentos de publicación';
+COMMENT ON COLUMN OUTBOX_EVENTO.CREADO_EN IS 'Momento de creación';
+COMMENT ON COLUMN OUTBOX_EVENTO.PUBLICADO_EN IS 'Momento de publicación';
+CREATE INDEX IX_OUTEVE_EMPRESA_ID ON OUTBOX_EVENTO (EMPRESA_ID);
+
+-- Permisos mínimos para el usuario de ejecución del microservicio (sin DDL)
+GRANT SELECT, INSERT, UPDATE, DELETE ON CONFIG_TURNO TO TUR_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON CALENDARIO TO TUR_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ASIGNACION_TURNO TO TUR_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON REEMPLAZO TO TUR_APP;
+GRANT SELECT, INSERT, UPDATE ON HISTORIAL_CAMBIO TO TUR_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON OUTBOX_EVENTO TO TUR_APP;
+
+-- ---------------------------------------------------------------------
+-- db/tur/V2__doble_aprobacion_reemplazos.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = TUR;
+-- =====================================================================
+-- TurnoJusto · Esquema TUR · ms-turnos
+-- V2 · Doble aprobación de reemplazos entre sucursales (retroalimentación semana 4)
+-- Se ejecuta conectado como el usuario dueño TUR (Flyway).
+-- =====================================================================
+-- Problema: en V1 la solicitud tenía una sola resolución (RESUELTO_POR y
+-- RESUELTO_EN). Un reemplazo entre sucursales necesita dos decisiones
+-- independientes. Por ejemplo, si una trabajadora de Maipú cubre un turno en
+-- Centro:
+--   * ORIGEN : el coordinador de Maipú (sucursal del reemplazante) autoriza su SALIDA.
+--   * DESTINO: el coordinador de Centro (sucursal del turno) acepta su INCORPORACIÓN.
+-- Un reemplazo interno (misma sucursal) solo requiere la decisión de DESTINO.
+--
+-- Estados:
+--   SOLICITADO          ninguna decisión registrada.
+--   APROBACION_PARCIAL  entre sucursales, con una aprobación registrada y la otra pendiente.
+--                       El turno sigue asignado al solicitante.
+--   APROBADO            todas las aprobaciones requeridas están registradas. Solo en este
+--                       estado ms-turnos cambia ASIGNACION_TURNO (EMPLEADO_EFECTIVO_ID y
+--                       ESTADO = 'REEMPLAZADO'), en la misma transacción, y publica
+--                       ReemplazoAprobado.
+--   RECHAZADO           un coordinador rechazó (con comentario obligatorio). El estado es
+--                       final: la decisión pendiente ya no se pide, el turno queda con el
+--                       solicitante y se publica ReemplazoRechazado para avisarle.
+--   CANCELADO           el solicitante retiró la solicitud antes de completarla.
+--   VENCIDO             el turno empezó sin todas las aprobaciones; lo marca un proceso
+--                       programado y el turno queda con el solicitante.
+-- Las reglas se aseguran con CHECK en la misma fila, así la base rechaza cualquier
+-- combinación incoherente aunque falle la lógica del servicio.
+-- =====================================================================
+
+-- 1. Se retiran la resolución única de V1 y sus restricciones
+ALTER TABLE REEMPLAZO DROP CONSTRAINT CK_REEMPLAZO_1;
+ALTER TABLE REEMPLAZO DROP CONSTRAINT CK_REEMPLAZO_3;
+ALTER TABLE REEMPLAZO DROP CONSTRAINT CK_REEMPLAZO_4;
+ALTER TABLE REEMPLAZO DROP (RESUELTO_POR, RESUELTO_EN, COMENTARIO_RESOLUCION);
+ALTER TABLE REEMPLAZO MODIFY (ESTADO VARCHAR2(20));
+
+-- 2. Tipo de reemplazo (columna virtual: no se puede contradecir con las sucursales)
+ALTER TABLE REEMPLAZO ADD (
+    TIPO VARCHAR2(16) GENERATED ALWAYS AS (
+        CASE WHEN SUCURSAL_ID = SUCURSAL_REEMPLAZANTE_ID THEN 'INTERNO' ELSE 'ENTRE_SUCURSALES' END
+    ) VIRTUAL
+);
+
+-- 3. Decisión de DESTINO (sucursal del turno): acepta la incorporación. Se exige siempre.
+ALTER TABLE REEMPLAZO ADD (
+    DECISION_DESTINO           VARCHAR2(10),
+    DESTINO_COORDINADOR_ID     NUMBER(19),
+    DESTINO_DECIDIDO_POR       VARCHAR2(36),
+    DESTINO_DECIDIDO_EN        TIMESTAMP WITH TIME ZONE,
+    DESTINO_COMENTARIO         VARCHAR2(300)
+);
+
+-- 4. Decisión de ORIGEN (sucursal del reemplazante): autoriza la salida. Solo entre sucursales.
+ALTER TABLE REEMPLAZO ADD (
+    DECISION_ORIGEN            VARCHAR2(10),
+    ORIGEN_COORDINADOR_ID      NUMBER(19),
+    ORIGEN_DECIDIDO_POR        VARCHAR2(36),
+    ORIGEN_DECIDIDO_EN         TIMESTAMP WITH TIME ZONE,
+    ORIGEN_COMENTARIO          VARCHAR2(300)
+);
+
+-- 5. Concurrencia: los dos coordinadores pueden decidir al mismo tiempo
+ALTER TABLE REEMPLAZO ADD (VERSION NUMBER(10) DEFAULT 0 NOT NULL);
+
+-- 6. Reglas
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_1 CHECK (
+    ESTADO IN ('SOLICITADO','APROBACION_PARCIAL','APROBADO','RECHAZADO','CANCELADO','VENCIDO'));
+
+-- Cada decisión se registra completa: valor, coordinador (ficha y cuenta) y fecha
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_3 CHECK (
+    (DECISION_DESTINO IS NULL AND DESTINO_COORDINADOR_ID IS NULL AND DESTINO_DECIDIDO_POR IS NULL AND DESTINO_DECIDIDO_EN IS NULL)
+ OR (DECISION_DESTINO IN ('APROBADO','RECHAZADO') AND DESTINO_COORDINADOR_ID IS NOT NULL
+     AND DESTINO_DECIDIDO_POR IS NOT NULL AND DESTINO_DECIDIDO_EN IS NOT NULL));
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_4 CHECK (
+    (DECISION_ORIGEN IS NULL AND ORIGEN_COORDINADOR_ID IS NULL AND ORIGEN_DECIDIDO_POR IS NULL AND ORIGEN_DECIDIDO_EN IS NULL)
+ OR (DECISION_ORIGEN IN ('APROBADO','RECHAZADO') AND ORIGEN_COORDINADOR_ID IS NOT NULL
+     AND ORIGEN_DECIDIDO_POR IS NOT NULL AND ORIGEN_DECIDIDO_EN IS NOT NULL));
+
+-- Un rechazo siempre explica el motivo
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_5 CHECK (
+    (DECISION_DESTINO <> 'RECHAZADO' OR DESTINO_COMENTARIO IS NOT NULL)
+AND (DECISION_ORIGEN <> 'RECHAZADO' OR ORIGEN_COMENTARIO IS NOT NULL));
+
+-- Un reemplazo interno no tiene decisión de origen
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_6 CHECK (
+    TIPO = 'ENTRE_SUCURSALES' OR DECISION_ORIGEN IS NULL);
+
+-- Las dos decisiones las toman personas distintas y ninguna es parte interesada
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_7 CHECK (
+    (ORIGEN_COORDINADOR_ID IS NULL OR DESTINO_COORDINADOR_ID IS NULL OR ORIGEN_COORDINADOR_ID <> DESTINO_COORDINADOR_ID)
+AND (DESTINO_COORDINADOR_ID IS NULL OR DESTINO_COORDINADOR_ID NOT IN (SOLICITANTE_ID, REEMPLAZANTE_ID))
+AND (ORIGEN_COORDINADOR_ID IS NULL OR ORIGEN_COORDINADOR_ID NOT IN (SOLICITANTE_ID, REEMPLAZANTE_ID)));
+
+-- El estado coincide siempre con las decisiones registradas.
+-- Se usa NVL para que una decisión vacía nunca deje la condición en NULL
+-- (Oracle acepta un CHECK cuyo resultado es NULL).
+ALTER TABLE REEMPLAZO ADD CONSTRAINT CK_REEMPLAZO_8 CHECK (
+    (ESTADO = 'SOLICITADO'
+        AND NVL(DECISION_DESTINO, '-') = '-' AND NVL(DECISION_ORIGEN, '-') = '-')
+ OR (ESTADO = 'APROBACION_PARCIAL' AND TIPO = 'ENTRE_SUCURSALES'
+        AND ((NVL(DECISION_DESTINO, '-') = 'APROBADO' AND NVL(DECISION_ORIGEN, '-') = '-')
+          OR (NVL(DECISION_ORIGEN, '-') = 'APROBADO' AND NVL(DECISION_DESTINO, '-') = '-')))
+ OR (ESTADO = 'APROBADO'
+        AND NVL(DECISION_DESTINO, '-') = 'APROBADO'
+        AND (TIPO = 'INTERNO' OR NVL(DECISION_ORIGEN, '-') = 'APROBADO'))
+ OR (ESTADO = 'RECHAZADO'
+        AND (NVL(DECISION_DESTINO, '-') = 'RECHAZADO' OR NVL(DECISION_ORIGEN, '-') = 'RECHAZADO'))
+ OR (ESTADO IN ('CANCELADO','VENCIDO')
+        AND NVL(DECISION_DESTINO, '-') <> 'RECHAZADO' AND NVL(DECISION_ORIGEN, '-') <> 'RECHAZADO'
+        AND NOT (NVL(DECISION_DESTINO, '-') = 'APROBADO'
+                 AND (TIPO = 'INTERNO' OR NVL(DECISION_ORIGEN, '-') = 'APROBADO'))));
+
+-- 7. Índices para las bandejas de cada coordinador
+CREATE INDEX IX_REE_PEND_DESTINO ON REEMPLAZO (EMPRESA_ID, SUCURSAL_ID, ESTADO);
+CREATE INDEX IX_REE_PEND_ORIGEN ON REEMPLAZO (EMPRESA_ID, SUCURSAL_REEMPLAZANTE_ID, ESTADO);
+
+-- 8. Documentación
+COMMENT ON TABLE REEMPLAZO IS 'Solicitud de reemplazo de un turno; entre sucursales requiere la aprobación de ambos coordinadores';
+COMMENT ON COLUMN REEMPLAZO.ESTADO IS 'SOLICITADO, APROBACION_PARCIAL, APROBADO, RECHAZADO, CANCELADO o VENCIDO';
+COMMENT ON COLUMN REEMPLAZO.TIPO IS 'INTERNO (misma sucursal, una aprobación) o ENTRE_SUCURSALES (dos aprobaciones)';
+COMMENT ON COLUMN REEMPLAZO.DECISION_DESTINO IS 'Decisión del coordinador de la sucursal del turno: acepta la incorporación';
+COMMENT ON COLUMN REEMPLAZO.DESTINO_COORDINADOR_ID IS 'Ficha (EMP.EMPLEADO) del coordinador que decidió en destino';
+COMMENT ON COLUMN REEMPLAZO.DESTINO_DECIDIDO_POR IS 'OID de Entra de quien decidió en destino';
+COMMENT ON COLUMN REEMPLAZO.DESTINO_DECIDIDO_EN IS 'Momento de la decisión de destino';
+COMMENT ON COLUMN REEMPLAZO.DESTINO_COMENTARIO IS 'Motivo; obligatorio si se rechaza';
+COMMENT ON COLUMN REEMPLAZO.DECISION_ORIGEN IS 'Decisión del coordinador de la sucursal del reemplazante: autoriza la salida';
+COMMENT ON COLUMN REEMPLAZO.ORIGEN_COORDINADOR_ID IS 'Ficha (EMP.EMPLEADO) del coordinador que decidió en origen';
+COMMENT ON COLUMN REEMPLAZO.ORIGEN_DECIDIDO_POR IS 'OID de Entra de quien decidió en origen';
+COMMENT ON COLUMN REEMPLAZO.ORIGEN_DECIDIDO_EN IS 'Momento de la decisión de origen';
+COMMENT ON COLUMN REEMPLAZO.ORIGEN_COMENTARIO IS 'Motivo; obligatorio si se rechaza';
+COMMENT ON COLUMN REEMPLAZO.VERSION IS 'Versión del registro para bloqueo optimista (dos coordinadores decidiendo a la vez)';
+COMMENT ON COLUMN OUTBOX_EVENTO.TIPO_EVENTO IS 'TurnoPublicado, ReemplazoSolicitado, ReemplazoAprobacionParcial, ReemplazoAprobado, ReemplazoRechazado, ReemplazoVencido';
+
+-- ---------------------------------------------------------------------
+-- db/tur/V3__mejoras_sprint2.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = TUR;
+-- =====================================================================
+-- TurnoJusto · Esquema TUR · ms-turnos
+-- V3 · Mejoras al modelo detectadas al programar el Sprint 2 (Semana 6)
+-- Se ejecuta conectado como el usuario dueño TUR (Flyway).
+-- =====================================================================
+-- Cambios respecto de V1 y V2:
+--   1. VERSION en CONFIG_TURNO y CALENDARIO para control de concurrencia optimista.
+--   2. Solo puede haber un calendario PUBLICADO por equipo y mes: al publicar una
+--      nueva versión, la anterior pasa a REEMPLAZADO en la misma transacción.
+--   3. Índices para "Mis turnos" (empleado + fecha), para leer un calendario y para
+--      el publicador del outbox.
+--   4. La configuración de un turno guarda si queda fuera del horario de la
+--      sucursal (CP-25), calculado al guardar contra el horario de ms-organizacion.
+-- =====================================================================
+
+ALTER TABLE CONFIG_TURNO ADD (
+    VERSION          NUMBER(10) DEFAULT 0 NOT NULL,
+    FUERA_DE_HORARIO NUMBER(1) DEFAULT 0 NOT NULL,
+    CONSTRAINT CK_CONFIG_TURNO_8 CHECK (FUERA_DE_HORARIO IN (0,1))
+);
+COMMENT ON COLUMN CONFIG_TURNO.VERSION IS 'Versión del registro para bloqueo optimista';
+COMMENT ON COLUMN CONFIG_TURNO.FUERA_DE_HORARIO IS '1 si el turno empieza antes de la apertura o termina después del cierre de la sucursal';
+
+ALTER TABLE CALENDARIO ADD (VERSION_REGISTRO NUMBER(10) DEFAULT 0 NOT NULL);
+COMMENT ON COLUMN CALENDARIO.VERSION_REGISTRO IS 'Versión del registro para bloqueo optimista (VERSION es la versión del calendario del mes)';
+
+CREATE UNIQUE INDEX UX_CALENDARIO_PUBLICADO ON CALENDARIO (
+    CASE WHEN ESTADO = 'PUBLICADO' THEN EQUIPO_ID END,
+    CASE WHEN ESTADO = 'PUBLICADO' THEN ANIO END,
+    CASE WHEN ESTADO = 'PUBLICADO' THEN MES END);
+
+CREATE INDEX IX_ASITUR_EMPLEADO_FECHA ON ASIGNACION_TURNO (EMPLEADO_ID, FECHA);
+CREATE INDEX IX_ASITUR_CALENDARIO_ID ON ASIGNACION_TURNO (CALENDARIO_ID);
+CREATE INDEX IX_CAL_EQUIPO_PERIODO ON CALENDARIO (EQUIPO_ID, ANIO, MES, ESTADO);
+CREATE INDEX IX_CONTUR_EQUIPO_ID ON CONFIG_TURNO (EQUIPO_ID, ACTIVO);
+CREATE INDEX IX_OUTEVE_PENDIENTES ON OUTBOX_EVENTO (ESTADO, CREADO_EN);
+
+-- ---------------------------------------------------------------------
+-- db/tur/V4__datos_semilla_qa.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = TUR;
+-- =====================================================================
+-- TurnoJusto · Esquema TUR · Datos semilla del ambiente QA (Sprint 2)
+-- Turnos tipo de los equipos de la empresa ficticia Comercial Los Andes SpA.
+-- Se ejecuta conectado como el usuario dueño TUR (Flyway, solo perfil QA).
+-- DIA_SEMANA usa ISO 8601: 1 = lunes ... 7 = domingo.
+-- =====================================================================
+
+-- Casa Matriz (09:00 a 21:00) · equipo Cajas (2001)
+INSERT INTO CONFIG_TURNO (CONFIG_TURNO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, NOMBRE, DIA_SEMANA, HORA_INICIO, HORA_FIN, PERSONAS_REQUERIDAS, VIGENTE_DESDE, CREADO_POR)
+  VALUES (5001, 1000, 1001, 2001, 'Viernes tarde', 5, '17:00', '21:00', 2, DATE '2026-11-01', 'semilla');
+INSERT INTO CONFIG_TURNO (CONFIG_TURNO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, NOMBRE, DIA_SEMANA, HORA_INICIO, HORA_FIN, PERSONAS_REQUERIDAS, VIGENTE_DESDE, CREADO_POR)
+  VALUES (5002, 1000, 1001, 2001, 'Sábado mañana', 6, '09:00', '14:00', 2, DATE '2026-11-01', 'semilla');
+-- Casa Matriz · equipo Bodega (2002): recepción de mercadería los lunes
+INSERT INTO CONFIG_TURNO (CONFIG_TURNO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, NOMBRE, DIA_SEMANA, HORA_INICIO, HORA_FIN, PERSONAS_REQUERIDAS, VIGENTE_DESDE, CREADO_POR)
+  VALUES (5003, 1000, 1001, 2002, 'Recepción lunes temprano', 1, '07:00', '10:00', 1, DATE '2026-11-01', 'semilla');
+UPDATE CONFIG_TURNO SET FUERA_DE_HORARIO = 1 WHERE CONFIG_TURNO_ID = 5003;
+-- Maipú (10:00 a 22:00) · equipo Cajas (2003)
+INSERT INTO CONFIG_TURNO (CONFIG_TURNO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, NOMBRE, DIA_SEMANA, HORA_INICIO, HORA_FIN, PERSONAS_REQUERIDAS, VIGENTE_DESDE, CREADO_POR)
+  VALUES (5004, 1000, 1002, 2003, 'Viernes cierre', 5, '18:00', '22:00', 2, DATE '2026-11-01', 'semilla');
+-- Viña del Mar (10:00 a 21:00) · equipo Cajas (2005)
+INSERT INTO CONFIG_TURNO (CONFIG_TURNO_ID, EMPRESA_ID, SUCURSAL_ID, EQUIPO_ID, NOMBRE, DIA_SEMANA, HORA_INICIO, HORA_FIN, PERSONAS_REQUERIDAS, VIGENTE_DESDE, CREADO_POR)
+  VALUES (5005, 1000, 1003, 2005, 'Domingo', 7, '10:00', '15:00', 1, DATE '2026-11-01', 'semilla');
+
+ALTER TABLE CONFIG_TURNO MODIFY CONFIG_TURNO_ID GENERATED BY DEFAULT ON NULL AS IDENTITY (START WITH LIMIT VALUE);
+
+-- ---------------------------------------------------------------------
+-- db/asg/V1__crear_esquema_asg.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ASG;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema ASG · ms-asignacion · Asignación equitativa
+-- =====================================================================
+
+-- Migración Flyway V1: se ejecuta conectado como el usuario dueño ASG.
+-- Convenciones: PK_<tabla>, FK_<hija>_<padre>, UQ_<tabla>_n, CK_<tabla>_n, IX_<tabla>_<col>.
+-- Las referencias a otros microservicios se guardan como identificadores sin FK (base de datos por servicio).
+
+-- ---------------------------------------------------------------------
+-- REGLA_ASIGNACION: Reglas del algoritmo y su prioridad por empresa o equipo
+-- ---------------------------------------------------------------------
+CREATE TABLE REGLA_ASIGNACION (
+    REGLA_ID                   NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19),
+    CODIGO                     VARCHAR2(30) NOT NULL,
+    PRIORIDAD                  NUMBER(2) NOT NULL,
+    ES_DURA                    NUMBER(1) DEFAULT 1 NOT NULL,
+    PARAMETROS                 CLOB,
+    ACTIVA                     NUMBER(1) DEFAULT 1 NOT NULL,
+    CREADO_EN                  TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CREADO_POR                 VARCHAR2(36) NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE,
+    ACTUALIZADO_POR            VARCHAR2(36),
+    CONSTRAINT PK_REGLA_ASIGNACION PRIMARY KEY (REGLA_ID),
+    CONSTRAINT CK_REGLA_ASIGNACION_1 CHECK (CODIGO IN ('MAYOR_DEFICIT','SIN_CHOQUE_DISPONIBILIDAD','ROTACION_PAREJAS','DESCANSO_MINIMO','MAX_TURNOS_MES')),
+    CONSTRAINT CK_REGLA_ASIGNACION_2 CHECK (PRIORIDAD BETWEEN 1 AND 99),
+    CONSTRAINT CK_REGLA_ASIGNACION_3 CHECK (ES_DURA IN (0,1)),
+    CONSTRAINT CK_REGLA_ASIGNACION_4 CHECK (PARAMETROS IS JSON),
+    CONSTRAINT CK_REGLA_ASIGNACION_5 CHECK (ACTIVA IN (0,1)),
+    CONSTRAINT UQ_REGLA_ASIGNACION_1 UNIQUE (EMPRESA_ID, EQUIPO_ID, CODIGO)
+);
+COMMENT ON TABLE REGLA_ASIGNACION IS 'Reglas del algoritmo y su prioridad por empresa o equipo';
+COMMENT ON COLUMN REGLA_ASIGNACION.REGLA_ID IS 'Identificador de la regla';
+COMMENT ON COLUMN REGLA_ASIGNACION.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN REGLA_ASIGNACION.EQUIPO_ID IS 'Equipo, o nulo si aplica a toda la empresa';
+COMMENT ON COLUMN REGLA_ASIGNACION.CODIGO IS 'Regla';
+COMMENT ON COLUMN REGLA_ASIGNACION.PRIORIDAD IS 'Orden de aplicación (1 = primero)';
+COMMENT ON COLUMN REGLA_ASIGNACION.ES_DURA IS '1 = no se puede romper, 0 = preferencia';
+COMMENT ON COLUMN REGLA_ASIGNACION.PARAMETROS IS 'Parámetros de la regla en JSON';
+COMMENT ON COLUMN REGLA_ASIGNACION.ACTIVA IS '1 si la regla está activa';
+COMMENT ON COLUMN REGLA_ASIGNACION.CREADO_EN IS 'Fecha y hora de creación';
+COMMENT ON COLUMN REGLA_ASIGNACION.CREADO_POR IS 'OID de Entra External ID de quien creó el registro';
+COMMENT ON COLUMN REGLA_ASIGNACION.ACTUALIZADO_EN IS 'Fecha y hora de la última modificación';
+COMMENT ON COLUMN REGLA_ASIGNACION.ACTUALIZADO_POR IS 'OID de quien hizo la última modificación';
+CREATE INDEX IX_REGASI_EQUIPO_ID ON REGLA_ASIGNACION (EQUIPO_ID);
+
+-- ---------------------------------------------------------------------
+-- PROPUESTA: Resultado de una ejecución del algoritmo para un equipo y mes
+-- ---------------------------------------------------------------------
+CREATE TABLE PROPUESTA (
+    PROPUESTA_ID               NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19) NOT NULL,
+    ANIO                       NUMBER(4) NOT NULL,
+    MES                        NUMBER(2) NOT NULL,
+    ESTADO                     VARCHAR2(10) DEFAULT 'GENERADA' NOT NULL,
+    TOTAL_TURNOS_PERSONA       NUMBER(5) NOT NULL,
+    SUMA_CAPACIDAD             NUMBER(6) NOT NULL,
+    DESVIACION_MAXIMA          NUMBER(5,2) NOT NULL,
+    PCT_EXCEPCIONES            NUMBER(5,2) NOT NULL,
+    DURACION_MS                NUMBER(8),
+    GENERADA_POR               VARCHAR2(36) NOT NULL,
+    GENERADA_EN                TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_PROPUESTA PRIMARY KEY (PROPUESTA_ID),
+    CONSTRAINT CK_PROPUESTA_1 CHECK (MES BETWEEN 1 AND 12),
+    CONSTRAINT CK_PROPUESTA_2 CHECK (ESTADO IN ('GENERADA','AJUSTADA','PUBLICADA','DESCARTADA'))
+);
+COMMENT ON TABLE PROPUESTA IS 'Resultado de una ejecución del algoritmo para un equipo y mes';
+COMMENT ON COLUMN PROPUESTA.PROPUESTA_ID IS 'Identificador de la propuesta';
+COMMENT ON COLUMN PROPUESTA.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN PROPUESTA.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN PROPUESTA.EQUIPO_ID IS 'Equipo';
+COMMENT ON COLUMN PROPUESTA.ANIO IS 'Año';
+COMMENT ON COLUMN PROPUESTA.MES IS 'Mes';
+COMMENT ON COLUMN PROPUESTA.ESTADO IS 'Estado';
+COMMENT ON COLUMN PROPUESTA.TOTAL_TURNOS_PERSONA IS 'T: total de turnos-persona del período';
+COMMENT ON COLUMN PROPUESTA.SUMA_CAPACIDAD IS 'Σc: suma de capacidades del equipo';
+COMMENT ON COLUMN PROPUESTA.DESVIACION_MAXIMA IS 'Mayor |d| del equipo (meta ≤ 1)';
+COMMENT ON COLUMN PROPUESTA.PCT_EXCEPCIONES IS 'Porcentaje de turnos con excepción (meta ≤ 5 %)';
+COMMENT ON COLUMN PROPUESTA.DURACION_MS IS 'Tiempo de cálculo (meta < 10 000 ms)';
+COMMENT ON COLUMN PROPUESTA.GENERADA_POR IS 'OID del coordinador';
+COMMENT ON COLUMN PROPUESTA.GENERADA_EN IS 'Momento de generación';
+CREATE INDEX IX_PRO_EMPRESA_ID ON PROPUESTA (EMPRESA_ID);
+CREATE INDEX IX_PRO_SUCURSAL_ID ON PROPUESTA (SUCURSAL_ID);
+CREATE INDEX IX_PRO_EQUIPO_ID ON PROPUESTA (EQUIPO_ID);
+
+-- ---------------------------------------------------------------------
+-- PROPUESTA_CUOTA: Cálculo de equidad por persona: capacidad, cuota y desviación
+-- ---------------------------------------------------------------------
+CREATE TABLE PROPUESTA_CUOTA (
+    CUOTA_ID                   NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    PROPUESTA_ID               NUMBER(19) NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    CAPACIDAD                  NUMBER(4) NOT NULL,
+    CUOTA_ESPERADA             NUMBER(6,2) NOT NULL,
+    TURNOS_ASIGNADOS           NUMBER(4) NOT NULL,
+    DEFICIT_PREVIO             NUMBER(6,2) DEFAULT 0 NOT NULL,
+    DESVIACION                 NUMBER(6,2) NOT NULL,
+    CONSTRAINT PK_PROPUESTA_CUOTA PRIMARY KEY (CUOTA_ID),
+    CONSTRAINT FK_PROCUO_PRO_PROPUE FOREIGN KEY (PROPUESTA_ID) REFERENCES PROPUESTA (PROPUESTA_ID),
+    CONSTRAINT CK_PROPUESTA_CUOTA_1 CHECK (CAPACIDAD >= 0),
+    CONSTRAINT UQ_PROPUESTA_CUOTA_1 UNIQUE (PROPUESTA_ID, EMPLEADO_ID)
+);
+COMMENT ON TABLE PROPUESTA_CUOTA IS 'Cálculo de equidad por persona: capacidad, cuota y desviación';
+COMMENT ON COLUMN PROPUESTA_CUOTA.CUOTA_ID IS 'Identificador';
+COMMENT ON COLUMN PROPUESTA_CUOTA.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN PROPUESTA_CUOTA.PROPUESTA_ID IS 'Propuesta';
+COMMENT ON COLUMN PROPUESTA_CUOTA.EMPLEADO_ID IS 'Empleado';
+COMMENT ON COLUMN PROPUESTA_CUOTA.CAPACIDAD IS 'c: turnos en que estuvo disponible';
+COMMENT ON COLUMN PROPUESTA_CUOTA.CUOTA_ESPERADA IS 'e = T × c / Σc';
+COMMENT ON COLUMN PROPUESTA_CUOTA.TURNOS_ASIGNADOS IS 'Turnos asignados en la propuesta';
+COMMENT ON COLUMN PROPUESTA_CUOTA.DEFICIT_PREVIO IS 'Déficit acumulado de períodos anteriores';
+COMMENT ON COLUMN PROPUESTA_CUOTA.DESVIACION IS 'd = asignados − e';
+CREATE INDEX IX_PROCUO_EMPRESA_ID ON PROPUESTA_CUOTA (EMPRESA_ID);
+CREATE INDEX IX_PROCUO_EMPLEADO_ID ON PROPUESTA_CUOTA (EMPLEADO_ID);
+
+-- ---------------------------------------------------------------------
+-- PROPUESTA_DETALLE: Cada persona propuesta para un turno y fecha
+-- ---------------------------------------------------------------------
+CREATE TABLE PROPUESTA_DETALLE (
+    DETALLE_ID                 NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    PROPUESTA_ID               NUMBER(19) NOT NULL,
+    CONFIG_TURNO_ID            NUMBER(19) NOT NULL,
+    FECHA                      DATE NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    ES_EXCEPCION               NUMBER(1) DEFAULT 0 NOT NULL,
+    MOTIVO_EXCEPCION           VARCHAR2(200),
+    EDITADO_MANUAL             NUMBER(1) DEFAULT 0 NOT NULL,
+    CONSTRAINT PK_PROPUESTA_DETALLE PRIMARY KEY (DETALLE_ID),
+    CONSTRAINT FK_PRODET_PRO_PROPUE FOREIGN KEY (PROPUESTA_ID) REFERENCES PROPUESTA (PROPUESTA_ID),
+    CONSTRAINT CK_PROPUESTA_DETALLE_1 CHECK (ES_EXCEPCION IN (0,1)),
+    CONSTRAINT CK_PROPUESTA_DETALLE_2 CHECK (EDITADO_MANUAL IN (0,1)),
+    CONSTRAINT UQ_PROPUESTA_DETALLE_1 UNIQUE (PROPUESTA_ID, CONFIG_TURNO_ID, FECHA, EMPLEADO_ID)
+);
+COMMENT ON TABLE PROPUESTA_DETALLE IS 'Cada persona propuesta para un turno y fecha';
+COMMENT ON COLUMN PROPUESTA_DETALLE.DETALLE_ID IS 'Identificador';
+COMMENT ON COLUMN PROPUESTA_DETALLE.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN PROPUESTA_DETALLE.PROPUESTA_ID IS 'Propuesta';
+COMMENT ON COLUMN PROPUESTA_DETALLE.CONFIG_TURNO_ID IS 'Turno tipo';
+COMMENT ON COLUMN PROPUESTA_DETALLE.FECHA IS 'Fecha';
+COMMENT ON COLUMN PROPUESTA_DETALLE.EMPLEADO_ID IS 'Empleado propuesto';
+COMMENT ON COLUMN PROPUESTA_DETALLE.ES_EXCEPCION IS '1 si rompe una regla blanda';
+COMMENT ON COLUMN PROPUESTA_DETALLE.MOTIVO_EXCEPCION IS 'Causa de la excepción';
+COMMENT ON COLUMN PROPUESTA_DETALLE.EDITADO_MANUAL IS '1 si el coordinador lo cambió';
+CREATE INDEX IX_PRODET_EMPRESA_ID ON PROPUESTA_DETALLE (EMPRESA_ID);
+CREATE INDEX IX_PRODET_CONFIG_TURNO_ID ON PROPUESTA_DETALLE (CONFIG_TURNO_ID);
+CREATE INDEX IX_PRODET_EMPLEADO_ID ON PROPUESTA_DETALLE (EMPLEADO_ID);
+
+-- Permisos mínimos para el usuario de ejecución del microservicio (sin DDL)
+GRANT SELECT, INSERT, UPDATE, DELETE ON REGLA_ASIGNACION TO ASG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PROPUESTA TO ASG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PROPUESTA_CUOTA TO ASG_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON PROPUESTA_DETALLE TO ASG_APP;
+
+-- ---------------------------------------------------------------------
+-- db/asg/V2__mejoras_sprint2.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = ASG;
+-- =====================================================================
+-- TurnoJusto · Esquema ASG · ms-asignacion
+-- V2 · Mejoras al modelo detectadas al programar el algoritmo (Sprint 2, Semana 6)
+-- Se ejecuta conectado como el usuario dueño ASG (Flyway).
+-- =====================================================================
+-- Cambios respecto de V1:
+--   1. PROPUESTA: VERSION (bloqueo optimista, dos coordinadores editando a la vez),
+--      ANIO acotado, calendario de ms-turnos creado al publicar y turnos omitidos
+--      por feriado o día especial (para mostrarlos en la pantalla).
+--   2. PROPUESTA_DETALLE: persona que propuso el algoritmo antes de una edición
+--      manual, para que el historial de ms-turnos registre el cambio (CP-07).
+--   3. PROPUESTA_EXCEPCION (nueva): excepciones al criterio de equidad con su causa.
+--      Hay dos tipos: COBERTURA_INCOMPLETA (había menos personas disponibles que las
+--      requeridas; no existe fila de detalle para el cupo vacío) y SOBRE_CUOTA (se
+--      asignó a alguien que ya había alcanzado su cuota porque no había otra persona
+--      disponible). Antes no había dónde guardar el primer tipo.
+--   4. Solo una propuesta vigente (GENERADA o AJUSTADA) por equipo y mes.
+-- =====================================================================
+
+ALTER TABLE PROPUESTA ADD (
+    VERSION            NUMBER(10) DEFAULT 0 NOT NULL,
+    TURNOS_OMITIDOS    NUMBER(4) DEFAULT 0 NOT NULL,
+    CALENDARIO_ID      NUMBER(19),
+    PUBLICADA_EN       TIMESTAMP WITH TIME ZONE,
+    PUBLICADA_POR      VARCHAR2(36),
+    CONSTRAINT CK_PROPUESTA_3 CHECK (ANIO BETWEEN 2024 AND 2100),
+    CONSTRAINT CK_PROPUESTA_4 CHECK (ESTADO <> 'PUBLICADA' OR (CALENDARIO_ID IS NOT NULL AND PUBLICADA_EN IS NOT NULL))
+);
+COMMENT ON COLUMN PROPUESTA.VERSION IS 'Versión del registro para bloqueo optimista';
+COMMENT ON COLUMN PROPUESTA.TURNOS_OMITIDOS IS 'Turnos del mes que no se generan por feriado o día especial de la sucursal';
+COMMENT ON COLUMN PROPUESTA.CALENDARIO_ID IS 'Calendario creado en ms-turnos al publicar (sin FK: otro esquema)';
+COMMENT ON COLUMN PROPUESTA.PUBLICADA_EN IS 'Momento de la publicación';
+COMMENT ON COLUMN PROPUESTA.PUBLICADA_POR IS 'OID de quien publicó';
+
+CREATE UNIQUE INDEX UX_PROPUESTA_VIGENTE ON PROPUESTA (
+    CASE WHEN ESTADO IN ('GENERADA','AJUSTADA') THEN EQUIPO_ID END,
+    CASE WHEN ESTADO IN ('GENERADA','AJUSTADA') THEN ANIO END,
+    CASE WHEN ESTADO IN ('GENERADA','AJUSTADA') THEN MES END);
+CREATE INDEX IX_PRO_EQUIPO_PERIODO ON PROPUESTA (EQUIPO_ID, ANIO, MES, ESTADO);
+
+ALTER TABLE PROPUESTA_DETALLE ADD (EMPLEADO_ORIGINAL_ID NUMBER(19));
+COMMENT ON COLUMN PROPUESTA_DETALLE.EMPLEADO_ORIGINAL_ID IS 'Persona que propuso el algoritmo, si el coordinador la cambió';
+CREATE INDEX IX_PRODET_PROPUESTA_ID ON PROPUESTA_DETALLE (PROPUESTA_ID);
+
+CREATE INDEX IX_PROCUO_PROPUESTA_ID ON PROPUESTA_CUOTA (PROPUESTA_ID);
+
+CREATE TABLE PROPUESTA_EXCEPCION (
+    EXCEPCION_ID               NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    PROPUESTA_ID               NUMBER(19) NOT NULL,
+    CONFIG_TURNO_ID            NUMBER(19) NOT NULL,
+    FECHA                      DATE NOT NULL,
+    TIPO                       VARCHAR2(20) NOT NULL,
+    EMPLEADO_ID                NUMBER(19),
+    CUPOS                      NUMBER(2) DEFAULT 1 NOT NULL,
+    MOTIVO                     VARCHAR2(200) NOT NULL,
+    CONSTRAINT PK_PROPUESTA_EXCEPCION PRIMARY KEY (EXCEPCION_ID),
+    CONSTRAINT FK_PROEXC_PRO_PROPUE FOREIGN KEY (PROPUESTA_ID) REFERENCES PROPUESTA (PROPUESTA_ID),
+    CONSTRAINT CK_PROPUESTA_EXCEPCION_1 CHECK (TIPO IN ('COBERTURA_INCOMPLETA','SOBRE_CUOTA')),
+    CONSTRAINT CK_PROPUESTA_EXCEPCION_2 CHECK (CUPOS BETWEEN 1 AND 20),
+    CONSTRAINT CK_PROPUESTA_EXCEPCION_3 CHECK (TIPO <> 'SOBRE_CUOTA' OR EMPLEADO_ID IS NOT NULL)
+);
+COMMENT ON TABLE PROPUESTA_EXCEPCION IS 'Excepciones al criterio de equidad de una propuesta, con su causa';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.EXCEPCION_ID IS 'Identificador';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.PROPUESTA_ID IS 'Propuesta';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.CONFIG_TURNO_ID IS 'Turno tipo';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.FECHA IS 'Fecha del turno';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.TIPO IS 'COBERTURA_INCOMPLETA o SOBRE_CUOTA';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.EMPLEADO_ID IS 'Persona asignada sobre su cuota (solo SOBRE_CUOTA)';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.CUPOS IS 'Cupos afectados (personas que faltaron o asignación sobre cuota = 1)';
+COMMENT ON COLUMN PROPUESTA_EXCEPCION.MOTIVO IS 'Causa legible de la excepción';
+CREATE INDEX IX_PROEXC_EMPRESA_ID ON PROPUESTA_EXCEPCION (EMPRESA_ID);
+CREATE INDEX IX_PROEXC_PROPUESTA_ID ON PROPUESTA_EXCEPCION (PROPUESTA_ID);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON PROPUESTA_EXCEPCION TO ASG_APP;
+
+-- ---------------------------------------------------------------------
+-- db/rep/V1__crear_esquema_rep.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = REP;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema REP · ms-reportes · Reportes (modelo de lectura)
+-- =====================================================================
+
+-- Migración Flyway V1: se ejecuta conectado como el usuario dueño REP.
+-- Convenciones: PK_<tabla>, FK_<hija>_<padre>, UQ_<tabla>_n, CK_<tabla>_n, IX_<tabla>_<col>.
+-- Las referencias a otros microservicios se guardan como identificadores sin FK (base de datos por servicio).
+
+-- ---------------------------------------------------------------------
+-- RESUMEN_MENSUAL_EMPLEADO: Acumulados y equidad por persona y mes (alimentado por eventos)
+-- ---------------------------------------------------------------------
+CREATE TABLE RESUMEN_MENSUAL_EMPLEADO (
+    RESUMEN_ID                 NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    EQUIPO_ID                  NUMBER(19) NOT NULL,
+    EMPLEADO_ID                NUMBER(19) NOT NULL,
+    NOMBRE_EMPLEADO            VARCHAR2(160) NOT NULL,
+    ANIO                       NUMBER(4) NOT NULL,
+    MES                        NUMBER(2) NOT NULL,
+    TURNOS_ASIGNADOS           NUMBER(4) DEFAULT 0 NOT NULL,
+    TURNOS_CUBIERTOS           NUMBER(4) DEFAULT 0 NOT NULL,
+    REEMPLAZOS_DADOS           NUMBER(4) DEFAULT 0 NOT NULL,
+    REEMPLAZOS_RECIBIDOS       NUMBER(4) DEFAULT 0 NOT NULL,
+    CAPACIDAD                  NUMBER(4) DEFAULT 0 NOT NULL,
+    CUOTA_ESPERADA             NUMBER(6,2) DEFAULT 0 NOT NULL,
+    DESVIACION_ACUMULADA       NUMBER(6,2) DEFAULT 0 NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_RESUMEN_MENSUAL_EMPLEADO PRIMARY KEY (RESUMEN_ID),
+    CONSTRAINT CK_RESUMEN_MENSUAL_EMPLEADO_1 CHECK (MES BETWEEN 1 AND 12),
+    CONSTRAINT UQ_RESUMEN_MENSUAL_EMPLEADO_1 UNIQUE (EMPLEADO_ID, EQUIPO_ID, ANIO, MES)
+);
+COMMENT ON TABLE RESUMEN_MENSUAL_EMPLEADO IS 'Acumulados y equidad por persona y mes (alimentado por eventos)';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.RESUMEN_ID IS 'Identificador';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.EQUIPO_ID IS 'Equipo';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.EMPLEADO_ID IS 'Empleado';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.NOMBRE_EMPLEADO IS 'Nombre (copia para lectura rápida)';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.ANIO IS 'Año';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.MES IS 'Mes';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.TURNOS_ASIGNADOS IS 'Turnos asignados';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.TURNOS_CUBIERTOS IS 'Turnos realmente cubiertos';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.REEMPLAZOS_DADOS IS 'Veces que cubrió a otro';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.REEMPLAZOS_RECIBIDOS IS 'Veces que fue cubierto';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.CAPACIDAD IS 'c del mes';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.CUOTA_ESPERADA IS 'e del mes';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.DESVIACION_ACUMULADA IS 'd acumulada a la fecha';
+COMMENT ON COLUMN RESUMEN_MENSUAL_EMPLEADO.ACTUALIZADO_EN IS 'Última actualización';
+CREATE INDEX IX_RESMENEMP_EMPRESA_ID ON RESUMEN_MENSUAL_EMPLEADO (EMPRESA_ID);
+CREATE INDEX IX_RESMENEMP_SUCURSAL_ID ON RESUMEN_MENSUAL_EMPLEADO (SUCURSAL_ID);
+CREATE INDEX IX_RESMENEMP_EQUIPO_ID ON RESUMEN_MENSUAL_EMPLEADO (EQUIPO_ID);
+
+-- ---------------------------------------------------------------------
+-- RESUMEN_SUCURSAL: Indicadores mensuales por sucursal (base del consolidado de empresa)
+-- ---------------------------------------------------------------------
+CREATE TABLE RESUMEN_SUCURSAL (
+    RESUMEN_SUCURSAL_ID        NUMBER(19) GENERATED BY DEFAULT ON NULL AS IDENTITY NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    SUCURSAL_ID                NUMBER(19) NOT NULL,
+    NOMBRE_SUCURSAL            VARCHAR2(80) NOT NULL,
+    ANIO                       NUMBER(4) NOT NULL,
+    MES                        NUMBER(2) NOT NULL,
+    TOTAL_TURNOS_PERSONA       NUMBER(6) DEFAULT 0 NOT NULL,
+    EMPLEADOS_ACTIVOS          NUMBER(5) DEFAULT 0 NOT NULL,
+    PROMEDIO_TURNOS_PERSONA    NUMBER(6,2) DEFAULT 0 NOT NULL,
+    DESVIACION_MAXIMA          NUMBER(5,2) DEFAULT 0 NOT NULL,
+    EXCEPCIONES                NUMBER(5) DEFAULT 0 NOT NULL,
+    REEMPLAZOS_INTERSUCURSAL   NUMBER(5) DEFAULT 0 NOT NULL,
+    ACTUALIZADO_EN             TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_RESUMEN_SUCURSAL PRIMARY KEY (RESUMEN_SUCURSAL_ID),
+    CONSTRAINT CK_RESUMEN_SUCURSAL_1 CHECK (MES BETWEEN 1 AND 12),
+    CONSTRAINT UQ_RESUMEN_SUCURSAL_1 UNIQUE (SUCURSAL_ID, ANIO, MES)
+);
+COMMENT ON TABLE RESUMEN_SUCURSAL IS 'Indicadores mensuales por sucursal (base del consolidado de empresa)';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.RESUMEN_SUCURSAL_ID IS 'Identificador';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.SUCURSAL_ID IS 'Sucursal';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.NOMBRE_SUCURSAL IS 'Nombre (copia para lectura rápida)';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.ANIO IS 'Año';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.MES IS 'Mes';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.TOTAL_TURNOS_PERSONA IS 'Turnos-persona del mes';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.EMPLEADOS_ACTIVOS IS 'Empleados en rotación';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.PROMEDIO_TURNOS_PERSONA IS 'Promedio mensual por persona';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.DESVIACION_MAXIMA IS 'Mayor |d| de la sucursal';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.EXCEPCIONES IS 'Turnos con excepción';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.REEMPLAZOS_INTERSUCURSAL IS 'Apoyos recibidos desde otras sucursales';
+COMMENT ON COLUMN RESUMEN_SUCURSAL.ACTUALIZADO_EN IS 'Última actualización';
+CREATE INDEX IX_RESSUC_EMPRESA_ID ON RESUMEN_SUCURSAL (EMPRESA_ID);
+
+-- ---------------------------------------------------------------------
+-- EVENTO_PROCESADO: Eventos ya consumidos (idempotencia del consumidor)
+-- ---------------------------------------------------------------------
+CREATE TABLE EVENTO_PROCESADO (
+    EVENTO_ID                  VARCHAR2(36) NOT NULL,
+    EMPRESA_ID                 NUMBER(19) NOT NULL,
+    TIPO_EVENTO                VARCHAR2(40) NOT NULL,
+    ORIGEN                     VARCHAR2(30) NOT NULL,
+    PROCESADO_EN               TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT PK_EVENTO_PROCESADO PRIMARY KEY (EVENTO_ID)
+);
+COMMENT ON TABLE EVENTO_PROCESADO IS 'Eventos ya consumidos (idempotencia del consumidor)';
+COMMENT ON COLUMN EVENTO_PROCESADO.EVENTO_ID IS 'UUID del evento recibido';
+COMMENT ON COLUMN EVENTO_PROCESADO.EMPRESA_ID IS 'Empresa dueña del dato (multiempresa)';
+COMMENT ON COLUMN EVENTO_PROCESADO.TIPO_EVENTO IS 'Tipo de evento';
+COMMENT ON COLUMN EVENTO_PROCESADO.ORIGEN IS 'Servicio emisor';
+COMMENT ON COLUMN EVENTO_PROCESADO.PROCESADO_EN IS 'Momento de procesamiento';
+CREATE INDEX IX_EVEPRO_EMPRESA_ID ON EVENTO_PROCESADO (EMPRESA_ID);
+
+-- Permisos mínimos para el usuario de ejecución del microservicio (sin DDL)
+GRANT SELECT, INSERT, UPDATE, DELETE ON RESUMEN_MENSUAL_EMPLEADO TO REP_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RESUMEN_SUCURSAL TO REP_APP;
+GRANT SELECT, INSERT, UPDATE, DELETE ON EVENTO_PROCESADO TO REP_APP;
+
+-- ---------------------------------------------------------------------
+-- db/rep/V2__vista_consolidado_empresa.sql
+-- ---------------------------------------------------------------------
+ALTER SESSION SET CURRENT_SCHEMA = REP;
+-- =====================================================================
+-- TurnoJusto · Modelo de datos físico (Oracle Autonomous Database 19c/23ai)
+-- Taller Aplicado de Software (TSY2201) · Semana 4 · Cynthia Torres / Cristobal Camps
+-- Esquema REP · V2 · Vista del consolidado de empresa
+-- =====================================================================
+
+-- Consolidado mensual por empresa, calculado desde los resúmenes de sucursal.
+CREATE OR REPLACE VIEW V_CONSOLIDADO_EMPRESA AS
+SELECT EMPRESA_ID,
+       ANIO,
+       MES,
+       COUNT(*)                                   AS SUCURSALES,
+       SUM(TOTAL_TURNOS_PERSONA)                  AS TOTAL_TURNOS_PERSONA,
+       SUM(EMPLEADOS_ACTIVOS)                     AS EMPLEADOS_ACTIVOS,
+       ROUND(SUM(TOTAL_TURNOS_PERSONA) / NULLIF(SUM(EMPLEADOS_ACTIVOS), 0), 2) AS PROMEDIO_TURNOS_PERSONA,
+       MAX(DESVIACION_MAXIMA)                     AS DESVIACION_MAXIMA,
+       SUM(EXCEPCIONES)                           AS EXCEPCIONES,
+       ROUND(100 * SUM(EXCEPCIONES) / NULLIF(SUM(TOTAL_TURNOS_PERSONA), 0), 2) AS PCT_EXCEPCIONES,
+       SUM(REEMPLAZOS_INTERSUCURSAL)              AS REEMPLAZOS_INTERSUCURSAL
+  FROM RESUMEN_SUCURSAL
+ GROUP BY EMPRESA_ID, ANIO, MES;
+
+GRANT SELECT ON V_CONSOLIDADO_EMPRESA TO REP_APP;
+
+ALTER SESSION SET CURRENT_SCHEMA = ADMIN;

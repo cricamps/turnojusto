@@ -1,4 +1,4 @@
-# Cambios en el modelo de datos · v2 (Sprint 1)
+# Cambios en el modelo de datos · v2 (Sprint 1) y v3 (Sprint 2)
 
 El modelo físico de la semana 4 (versión 1) tenía 5 esquemas y 23 tablas. Al programar `ms-organizacion` y `ms-empleados` encontramos ajustes necesarios, que se aplican como migraciones nuevas sin modificar las anteriores. Así, cualquier ambiente se puede reconstruir en orden con Flyway.
 
@@ -67,3 +67,26 @@ stateDiagram-v2
 | `CK_REEMPLAZO_8` | El estado coincide con las decisiones. Por ejemplo, un reemplazo entre sucursales no puede quedar `APROBADO` con una sola aprobación. |
 
 Las pruebas están en `db/pruebas/tur_V2_pruebas_doble_aprobacion.sql` y su resultado en `docs/EVIDENCIA_BD_V2.md`.
+
+## v3 · Sprint 2 (semana 6)
+
+Migraciones nuevas para configuración de turnos (F5), feriados (F6), disponibilidad (F7) y la propuesta equitativa (F8). Igual que en v2, no se modifica ninguna migración anterior.
+
+| Migración | Esquema | Cambio | Motivo |
+|---|---|---|---|
+| `org/V5__feriados_chile.sql` | ORG | Carga los 16 feriados nacionales de 2026, el regional de Arica (7 de junio) y los del primer semestre de 2027, y `org/V6` agrega un día especial de QA (18-12-2026 en Casa Matriz, caso CP-32) | La generación de turnos no depende de una API externa (riesgo R15). Los feriados comunes no tienen empresa y solo cambian con una migración. |
+| | ORG | Índice único por función `UX_FERIADO_COMUN` | `UQ_FERIADO_1` no impedía repetir un feriado nacional, porque la región y la sucursal son nulas. |
+| | ORG | `VERSION` e índices por fecha y por empresa + sucursal | Concurrencia optimista y consulta rápida de un mes. |
+| `emp/V4__disponibilidad_sprint2.sql` | EMP | `VERSION` en `DISPONIBILIDAD` e índices por empleado y por empresa + sucursal + fechas | Así consulta ms-asignacion las restricciones de un equipo en un mes. |
+| | EMP | Datos de QA: Matías González no puede los viernes 4 y 11 de diciembre | Caso CP-14. |
+| `tur/V3__mejoras_sprint2.sql` | TUR | `VERSION` y `FUERA_DE_HORARIO` en `CONFIG_TURNO` | Concurrencia optimista y la marca «Fuera de horario» del caso CP-25, calculada al guardar contra el horario de la sucursal. |
+| | TUR | `VERSION_REGISTRO` en `CALENDARIO` | `VERSION` ya era la versión del calendario del mes (1, 2, …); hacía falta otra columna para el bloqueo optimista. |
+| | TUR | Índice único por función `UX_CALENDARIO_PUBLICADO` | Solo un calendario PUBLICADO por equipo y mes; al publicar otra versión, la anterior pasa a REEMPLAZADO. |
+| | TUR | Índices para Mis turnos (empleado + fecha), para leer un calendario y para el outbox | Consultas frecuentes del Sprint 2. |
+| `tur/V4__datos_semilla_qa.sql` | TUR | Turnos tipo de los equipos de QA (viernes tarde, sábado mañana, recepción de lunes, viernes cierre y domingo) | Probar la generación con datos reales de la empresa ficticia. |
+| `asg/V2__mejoras_sprint2.sql` | ASG | `PROPUESTA`: `VERSION`, `TURNOS_OMITIDOS`, `CALENDARIO_ID`, `PUBLICADA_EN/POR`, `CHECK` de año y de coherencia al publicar | Bloqueo optimista, mostrar cuántos turnos se omitieron por feriado y enlazar con el calendario creado en ms-turnos. |
+| | ASG | Índice único por función `UX_PROPUESTA_VIGENTE` | Una sola propuesta sin publicar (GENERADA o AJUSTADA) por equipo y mes. |
+| | ASG | `PROPUESTA_DETALLE.EMPLEADO_ORIGINAL_ID` | Recordar a quién propuso el algoritmo cuando el coordinador cambia a una persona; ms-turnos lo deja en el historial (CP-07). |
+| | ASG | Tabla nueva `PROPUESTA_EXCEPCION` (tipos `COBERTURA_INCOMPLETA` y `SOBRE_CUOTA`, con su causa) | En v1 una excepción solo podía marcarse en una fila de detalle, pero un cupo vacío no tiene fila. El plan exige registrar cada excepción con su causa. |
+
+El script consolidado con todas las migraciones, en orden, está en `db/TurnoJusto_script_completo_v3.sql`.
