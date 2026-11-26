@@ -83,7 +83,7 @@ class EmpleadoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-22: rechaza un RUT repetido en la empresa")
+    @DisplayName("CP-23: rechaza un RUT repetido en la empresa")
     void rutRepetido() {
         when(empleados.existsByEmpresaIdAndRut(1000L, "12345678-5")).thenReturn(true);
         assertThatThrownBy(() -> servicio.crear(ADMIN, solicitud("12345678-5", "x@demo.cl")))

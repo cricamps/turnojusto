@@ -63,7 +63,7 @@ class SucursalServiceTest {
     }
 
     @Test
-    @DisplayName("CP-26: rechaza un horario con cierre anterior a la apertura")
+    @DisplayName("CP-31: rechaza un horario con cierre anterior a la apertura")
     void horarioInvalido() {
         when(regiones.existsById("CL-RM")).thenReturn(true);
         assertThatThrownBy(() -> servicio.crear(ADMIN, req("MAI", "22:00", "10:00")))

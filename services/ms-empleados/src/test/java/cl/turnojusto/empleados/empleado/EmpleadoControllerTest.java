@@ -80,7 +80,7 @@ class EmpleadoControllerTest {
     }
 
     @Test
-    @DisplayName("CP-21: campos obligatorios y RUT inválido responden 400 con el detalle por campo")
+    @DisplayName("CP-21 y CP-22: campos obligatorios y RUT inválido responden 400 con el detalle por campo")
     void validaCampos() throws Exception {
         comoRol(Rol.ADMINISTRADOR);
         mvc.perform(post("/api/v1/empleados").with(jwt()).contentType(MediaType.APPLICATION_JSON).content("""

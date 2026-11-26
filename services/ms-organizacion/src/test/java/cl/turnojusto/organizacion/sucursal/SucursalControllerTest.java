@@ -73,7 +73,7 @@ class SucursalControllerTest {
     }
 
     @Test
-    @DisplayName("CP-26: horario con formato inválido responde 400")
+    @DisplayName("CP-31: horario con formato inválido responde 400")
     void formatoHora() throws Exception {
         comoRol(Rol.ADMINISTRADOR);
         mvc.perform(post("/api/v1/sucursales").with(jwt()).contentType(MediaType.APPLICATION_JSON)
