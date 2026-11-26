@@ -67,6 +67,18 @@ variable "db_clave_emp" {
   sensitive   = true
 }
 
+variable "db_clave_tur" {
+  description = "Contraseña del usuario TUR_APP (ms-turnos)"
+  type        = string
+  sensitive   = true
+}
+
+variable "db_clave_asg" {
+  description = "Contraseña del usuario ASG_APP (ms-asignacion)"
+  type        = string
+  sensitive   = true
+}
+
 variable "url_web_publica" {
   description = "Dominio público de la SPA para revisión (hosting en cPanel), además de CloudFront"
   type        = string

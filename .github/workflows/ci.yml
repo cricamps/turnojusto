@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        servicio: [ms-organizacion, ms-empleados]
+        servicio: [ms-organizacion, ms-empleados, ms-turnos, ms-asignacion]
     defaults:
       run:
         working-directory: services/${{ matrix.servicio }}

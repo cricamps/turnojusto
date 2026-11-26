@@ -43,14 +43,21 @@ locals {
   # Se declaran métodos explícitos (no ANY) para que las solicitudes OPTIONS de CORS no pasen por el
   # autorizador JWT: API Gateway responde el preflight con la configuración CORS de la API.
   recursos = {
-    "/api/v1/empresa"             = "ms-organizacion"
-    "/api/v1/regiones"            = "ms-organizacion"
-    "/api/v1/sucursales"          = "ms-organizacion"
-    "/api/v1/sucursales/{proxy+}" = "ms-organizacion"
-    "/api/v1/equipos"             = "ms-organizacion"
-    "/api/v1/equipos/{proxy+}"    = "ms-organizacion"
-    "/api/v1/empleados"           = "ms-empleados"
-    "/api/v1/empleados/{proxy+}"  = "ms-empleados"
+    "/api/v1/empresa"              = "ms-organizacion"
+    "/api/v1/regiones"             = "ms-organizacion"
+    "/api/v1/sucursales"           = "ms-organizacion"
+    "/api/v1/sucursales/{proxy+}"  = "ms-organizacion"
+    "/api/v1/equipos"              = "ms-organizacion"
+    "/api/v1/equipos/{proxy+}"     = "ms-organizacion"
+    "/api/v1/feriados"             = "ms-organizacion"
+    "/api/v1/feriados/{proxy+}"    = "ms-organizacion"
+    "/api/v1/empleados"            = "ms-empleados"
+    "/api/v1/empleados/{proxy+}"   = "ms-empleados"
+    "/api/v1/turnos/{proxy+}"      = "ms-turnos"
+    "/api/v1/calendarios"          = "ms-turnos"
+    "/api/v1/calendarios/{proxy+}" = "ms-turnos"
+    "/api/v1/propuestas"           = "ms-asignacion"
+    "/api/v1/propuestas/{proxy+}"  = "ms-asignacion"
   }
   metodos = ["GET", "POST", "PUT", "PATCH", "DELETE"]
   rutas = merge([
@@ -59,8 +66,12 @@ locals {
   publicas = {
     "GET /organizacion/actuator/health" = { servicio = "ms-organizacion", ruta = "/actuator/health" }
     "GET /empleados/actuator/health"    = { servicio = "ms-empleados", ruta = "/actuator/health" }
+    "GET /turnos/actuator/health"       = { servicio = "ms-turnos", ruta = "/actuator/health" }
+    "GET /asignacion/actuator/health"   = { servicio = "ms-asignacion", ruta = "/actuator/health" }
     "GET /organizacion/v3/api-docs"     = { servicio = "ms-organizacion", ruta = "/v3/api-docs" }
     "GET /empleados/v3/api-docs"        = { servicio = "ms-empleados", ruta = "/v3/api-docs" }
+    "GET /turnos/v3/api-docs"           = { servicio = "ms-turnos", ruta = "/v3/api-docs" }
+    "GET /asignacion/v3/api-docs"       = { servicio = "ms-asignacion", ruta = "/v3/api-docs" }
   }
 }
 

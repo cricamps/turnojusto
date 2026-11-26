@@ -3,8 +3,10 @@ locals {
   servicios = {
     "ms-organizacion" = { usuario = "ORG_APP", clave = aws_secretsmanager_secret.db_org.arn, puerto = 8081 }
     "ms-empleados"    = { usuario = "EMP_APP", clave = aws_secretsmanager_secret.db_emp.arn, puerto = 8082 }
+    "ms-turnos"       = { usuario = "TUR_APP", clave = aws_secretsmanager_secret.db_tur.arn, puerto = 8083 }
+    "ms-asignacion"   = { usuario = "ASG_APP", clave = aws_secretsmanager_secret.db_asg.arn, puerto = 8084 }
   }
-  # Cada microservicio tiene su propio listener en el ALB interno (8081 y 8082).
+  # Cada microservicio tiene su propio listener en el ALB interno (8081 a 8084).
   url_interna = { for k, v in local.servicios : k => "http://${aws_lb.interno.dns_name}:${v.puerto}" }
   entorno_extra = {
     "ms-organizacion" = tomap({
@@ -16,10 +18,21 @@ locals {
       TJ_ENTRA_CLIENTE_ID = var.entra_audiencia
       TJ_URL_APLICACION   = var.url_web_publica
     })
+    "ms-turnos" = tomap({
+      TJ_ORGANIZACION_URL = local.url_interna["ms-organizacion"]
+      TJ_EMPLEADOS_URL    = local.url_interna["ms-empleados"]
+    })
+    "ms-asignacion" = tomap({
+      TJ_ORGANIZACION_URL = local.url_interna["ms-organizacion"]
+      TJ_EMPLEADOS_URL    = local.url_interna["ms-empleados"]
+      TJ_TURNOS_URL       = local.url_interna["ms-turnos"]
+    })
   }
   secretos_extra = {
     "ms-organizacion" = []
     "ms-empleados"    = [{ name = "TJ_ENTRA_SECRETO", valueFrom = aws_secretsmanager_secret.entra.arn }]
+    "ms-turnos"       = []
+    "ms-asignacion"   = []
   }
 }
 
@@ -66,6 +79,26 @@ resource "aws_secretsmanager_secret" "db_emp" {
 resource "aws_secretsmanager_secret_version" "db_emp" {
   secret_id     = aws_secretsmanager_secret.db_emp.id
   secret_string = var.db_clave_emp
+}
+
+resource "aws_secretsmanager_secret" "db_tur" {
+  name                    = "turnojusto/${var.ambiente}/db/tur_app"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "db_tur" {
+  secret_id     = aws_secretsmanager_secret.db_tur.id
+  secret_string = var.db_clave_tur
+}
+
+resource "aws_secretsmanager_secret" "db_asg" {
+  name                    = "turnojusto/${var.ambiente}/db/asg_app"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "db_asg" {
+  secret_id     = aws_secretsmanager_secret.db_asg.id
+  secret_string = var.db_clave_asg
 }
 
 resource "aws_secretsmanager_secret" "entra" {
