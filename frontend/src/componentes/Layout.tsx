@@ -1,6 +1,9 @@
 import BarChartIcon from '@mui/icons-material/BarChartOutlined'
 import BadgeIcon from '@mui/icons-material/BadgeOutlined'
 import CalendarIcon from '@mui/icons-material/CalendarMonthOutlined'
+import EventBusyIcon from '@mui/icons-material/EventBusyOutlined'
+import EventIcon from '@mui/icons-material/EventOutlined'
+import FlagIcon from '@mui/icons-material/FlagOutlined'
 import ApartmentIcon from '@mui/icons-material/ApartmentOutlined'
 import GroupsIcon from '@mui/icons-material/GroupsOutlined'
 import HomeIcon from '@mui/icons-material/HomeOutlined'
@@ -32,9 +35,9 @@ interface Item {
 }
 
 /** Sprint en que se entrega cada opción que todavía no está disponible. */
-const cuando = (sprint: string) => (sprint === 'S2' ? 'Sprint 2 (semana 6)' : 'Sprint 3 (semana 7)')
+const cuando = (sprint: string) => (sprint === 'S3' ? 'Sprint 3 (semana 7)' : 'Sprint 4 (semana 8)')
 
-/** Menú por rol. Lo que llega en los sprints 2 y 3 se muestra deshabilitado, como «Próximamente», con un aviso del sprint. */
+/** Menú por rol. Lo que llega en el Sprint 3 se muestra deshabilitado, como «Próximamente», con un aviso del sprint. */
 const secciones: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'Principal',
@@ -49,8 +52,11 @@ const secciones: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'Turnos',
     items: [
-      { texto: 'Configuración de turnos', ruta: '/turnos', icono: <ScheduleIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR'], sprint: 'S2' },
-      { texto: 'Calendario y propuesta', ruta: '/calendario', icono: <CalendarIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR', 'EMPLEADO'], sprint: 'S2' },
+      { texto: 'Mis turnos', ruta: '/mis-turnos', icono: <EventIcon />, roles: ['EMPLEADO', 'COORDINADOR'] },
+      { texto: 'Configuración de turnos', ruta: '/turnos', icono: <ScheduleIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR'] },
+      { texto: 'Calendario y propuesta', ruta: '/calendario', icono: <CalendarIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR'] },
+      { texto: 'Feriados', ruta: '/feriados', icono: <FlagIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR', 'EMPLEADO'] },
+      { texto: 'Mi disponibilidad', ruta: '/disponibilidad', icono: <EventBusyIcon />, roles: ['EMPLEADO', 'COORDINADOR'] },
       { texto: 'Reemplazos', ruta: '/reemplazos', icono: <SwapIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR', 'EMPLEADO'], sprint: 'S3' },
     ],
   },
@@ -63,6 +69,7 @@ const secciones: { titulo: string; items: Item[] }[] = [
 const titulos: Record<string, string> = {
   '': 'Inicio', empresa: 'Empresa y sucursales', equipos: 'Equipos', empleados: 'Empleados', 'mi-ficha': 'Mi ficha',
   turnos: 'Configuración de turnos', calendario: 'Calendario y propuesta', reemplazos: 'Reemplazos', reportes: 'Reportes',
+  feriados: 'Feriados', 'mis-turnos': 'Mis turnos', disponibilidad: 'Mi disponibilidad',
 }
 
 function Menulateral({ perfil, alNavegar }: { perfil: Perfil; alNavegar: () => void }) {

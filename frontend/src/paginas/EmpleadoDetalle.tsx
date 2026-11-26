@@ -18,6 +18,7 @@ import { useAvisar } from '../componentes/Notificador'
 import { fecha, hoyIso, nombreRol } from '../util/formato'
 import { formatearRut } from '../util/rut'
 import { EmpleadoPanel } from './EmpleadoPanel'
+import { Disponibilidad } from '../componentes/Disponibilidad'
 
 function TrasladoDialogo({ empleado, abierto, alCerrar }: { empleado: Empleado; abierto: boolean; alCerrar: () => void }) {
   const { data: sucursales } = useSucursales()
@@ -152,15 +153,16 @@ export function EmpleadoDetalle({ perfil, idPropio }: { perfil: Perfil; idPropio
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
         <Tab label="Resumen" />
         <Tab label={`Traslados (${traslados?.length ?? 0})`} />
+        <Tab label="Disponibilidad" />
       </Tabs>
-      {tab === 0 ? (
+      {tab === 2 ? <Disponibilidad empleadoId={e.id} rol={perfil.rol} /> : tab === 0 ? (
         <>
           <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" sx={{ mb: 2 }}>
             <Kpi icono={<CalendarIcon fontSize="small" />} titulo="Días en la rotación" valor={antiguedadDias} detalle={`desde ${fecha(e.fechaIngresoRotacion)}`} />
             <Kpi icono={<SwapIcon fontSize="small" />} titulo="Traslados" valor={traslados?.length ?? 0} detalle="cambios de sucursal o equipo" />
             <Kpi icono={<PersonOffIcon fontSize="small" />} titulo="Rol" valor={<Typography variant="h5" component="span">{nombreRol[e.rol]}</Typography>} detalle={e.cuentaVinculada ? 'cuenta vinculada a Entra' : 'aún no inicia sesión'} />
           </Stack>
-          <Alert severity="info">Los turnos cubiertos, la cuota esperada (e = T × c / Σc) y la desviación se mostrarán aquí cuando se publique el primer calendario (Sprint 2).</Alert>
+          <Alert severity="info">La cuota esperada (e = T × c / Σc) y la desviación de cada mes se ven en Calendario y propuesta; el acumulado histórico por persona llega con Reportes (Sprint 3).</Alert>
         </>
       ) : (
         <Paper>

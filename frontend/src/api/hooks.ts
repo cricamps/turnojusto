@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './cliente'
 import type {
-  Empleado, EmpleadoForm, Empresa, Equipo, Pagina, Perfil, Region, Sucursal, SucursalForm, Traslado,
+  Calendario, CambioCalendario, ConfigTurno, ConfigTurnoForm, Empleado, EmpleadoForm, Empresa, Equipo, Feriado, MiTurno,
+  Pagina, Perfil, Propuesta, Region, Restriccion, Sucursal, SucursalForm, TipoRestriccion, Traslado,
 } from './tipos'
 
 /** Consultas y mutaciones de la API con caché de TanStack Query. */
@@ -106,3 +107,101 @@ export const useDesactivar = () =>
 
 export const useReactivar = () =>
   useAccion((id: number) => api<Empleado>(`/api/v1/empleados/${id}/reactivar`, { metodo: 'POST' }), [['empleados'], ['empleado']])
+
+/* ---------- Sprint 2 ---------- */
+
+/** F5 · Turnos tipo de un equipo (ms-turnos). */
+export const useConfigTurnos = (equipoId: number | '') =>
+  useQuery({
+    queryKey: ['turnos', equipoId],
+    queryFn: () => api<ConfigTurno[]>(`/api/v1/turnos/config?equipoId=${equipoId}`),
+    enabled: !!equipoId,
+  })
+
+export const useGuardarTurno = () =>
+  useAccion(({ id, datos }: { id?: number; datos: ConfigTurnoForm }) =>
+    api<ConfigTurno>(id ? `/api/v1/turnos/config/${id}` : '/api/v1/turnos/config', { metodo: id ? 'PUT' : 'POST', cuerpo: datos }),
+  [['turnos']])
+
+export const useEstadoTurno = () =>
+  useAccion(({ id, activo }: { id: number; activo: boolean }) =>
+    api<ConfigTurno>(`/api/v1/turnos/config/${id}/${activo ? 'activar' : 'desactivar'}`, { metodo: 'POST' }), [['turnos']])
+
+export const useFinalizarTurno = () =>
+  useAccion(({ id, vigenteHasta }: { id: number; vigenteHasta: string }) =>
+    api<ConfigTurno>(`/api/v1/turnos/config/${id}/finalizar`, { metodo: 'POST', cuerpo: { vigenteHasta } }), [['turnos']])
+
+/** F6 · Feriados que aplican a una sucursal (ms-organizacion). */
+export const useFeriados = (anio: number, sucursalId: number | '') => {
+  const p = new URLSearchParams({ desde: `${anio}-01-01`, hasta: `${anio}-12-31` })
+  if (sucursalId) p.set('sucursalId', String(sucursalId))
+  return useQuery({ queryKey: ['feriados', anio, sucursalId], queryFn: () => api<Feriado[]>(`/api/v1/feriados?${p}`) })
+}
+
+export const useCrearDiaEspecial = () =>
+  useAccion((d: { sucursalId: number; fecha: string; nombre: string }) =>
+    api<Feriado>('/api/v1/feriados', { metodo: 'POST', cuerpo: d }), [['feriados']])
+
+export const useEliminarDiaEspecial = () =>
+  useAccion((id: number) => api<void>(`/api/v1/feriados/${id}`, { metodo: 'DELETE' }), [['feriados']])
+
+/** F7 · Disponibilidad de una persona (ms-empleados). */
+export const useDisponibilidad = (empleadoId: number) =>
+  useQuery({
+    queryKey: ['disponibilidad', empleadoId],
+    queryFn: () => api<Restriccion[]>(`/api/v1/empleados/${empleadoId}/disponibilidad`),
+  })
+
+export const useRegistrarRestriccion = () =>
+  useAccion(({ empleadoId, datos }: { empleadoId: number; datos: { fechaDesde: string; fechaHasta: string; tipo: TipoRestriccion; motivo: string } }) =>
+    api<Restriccion>(`/api/v1/empleados/${empleadoId}/disponibilidad`, { metodo: 'POST', cuerpo: datos }), [['disponibilidad']])
+
+export const useEliminarRestriccion = () =>
+  useAccion(({ empleadoId, id }: { empleadoId: number; id: number }) =>
+    api<void>(`/api/v1/empleados/${empleadoId}/disponibilidad/${id}`, { metodo: 'DELETE' }), [['disponibilidad']])
+
+/** F8 · Propuesta del mes (ms-asignacion) y calendario publicado (ms-turnos). */
+const periodo = (equipoId: number | '', anio: number, mes: number) => `equipoId=${equipoId}&anio=${anio}&mes=${mes}`
+
+export const usePropuesta = (equipoId: number | '', anio: number, mes: number) =>
+  useQuery({
+    queryKey: ['propuesta', equipoId, anio, mes],
+    queryFn: () => api<Propuesta | undefined>(`/api/v1/propuestas?${periodo(equipoId, anio, mes)}`).then((p) => p ?? null),
+    enabled: !!equipoId,
+  })
+
+export const useCalendario = (equipoId: number | '', anio: number, mes: number) =>
+  useQuery({
+    queryKey: ['calendario', equipoId, anio, mes],
+    queryFn: () => api<Calendario | undefined>(`/api/v1/calendarios?${periodo(equipoId, anio, mes)}`).then((c) => c ?? null),
+    enabled: !!equipoId,
+  })
+
+export const useHistorialCalendario = (equipoId: number | '', anio: number, mes: number, habilitado: boolean) =>
+  useQuery({
+    queryKey: ['calendario', equipoId, anio, mes, 'historial'],
+    queryFn: () => api<CambioCalendario[]>(`/api/v1/calendarios/historial?${periodo(equipoId, anio, mes)}`),
+    enabled: !!equipoId && habilitado,
+  })
+
+export const useGenerarPropuesta = () =>
+  useAccion((d: { equipoId: number; anio: number; mes: number }) =>
+    api<Propuesta>('/api/v1/propuestas', { metodo: 'POST', cuerpo: d }), [['propuesta']])
+
+export const useEditarPropuesta = () =>
+  useAccion(({ id, detalleId, empleadoId }: { id: number; detalleId: number; empleadoId: number }) =>
+    api<Propuesta>(`/api/v1/propuestas/${id}/detalles/${detalleId}`, { metodo: 'PUT', cuerpo: { empleadoId } }), [['propuesta']])
+
+export const usePublicarPropuesta = () =>
+  useAccion((id: number) => api<Propuesta>(`/api/v1/propuestas/${id}/publicar`, { metodo: 'POST' }),
+    [['propuesta'], ['calendario'], ['mis-turnos']])
+
+export const useDescartarPropuesta = () =>
+  useAccion((id: number) => api<Propuesta>(`/api/v1/propuestas/${id}/descartar`, { metodo: 'POST' }), [['propuesta']])
+
+/** F9 · Mis turnos publicados. */
+export const useMisTurnos = (anio: number, mes: number) =>
+  useQuery({
+    queryKey: ['mis-turnos', anio, mes],
+    queryFn: () => api<MiTurno[]>(`/api/v1/calendarios/mis-turnos?anio=${anio}&mes=${mes}`),
+  })

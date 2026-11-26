@@ -106,3 +106,159 @@ export interface Pagina<T> {
   tamano: number
   totalPaginas: number
 }
+
+/* ---------- Sprint 2: turnos, feriados, disponibilidad y propuesta (ms-turnos, ms-asignacion) ---------- */
+
+export interface ConfigTurno {
+  id: number
+  equipoId: number
+  sucursalId: number
+  nombre: string
+  diaSemana: number
+  horaInicio: string
+  horaFin: string
+  personasRequeridas: number
+  vigenteDesde: string
+  vigenteHasta: string | null
+  activo: boolean
+  fueraDeHorario: boolean
+  version: number
+}
+
+export interface ConfigTurnoForm {
+  equipoId: number
+  nombre: string
+  diaSemana: number
+  horaInicio: string
+  horaFin: string
+  personasRequeridas: number
+  vigenteDesde: string
+  vigenteHasta: string | null
+}
+
+export type AlcanceFeriado = 'NACIONAL' | 'REGIONAL' | 'SUCURSAL'
+
+export interface Feriado {
+  id: number
+  fecha: string
+  nombre: string
+  alcance: AlcanceFeriado
+  regionCodigo: string | null
+  sucursalId: number | null
+  irrenunciable: boolean
+  editable: boolean
+}
+
+export type TipoRestriccion = 'NO_PUEDE' | 'VACACIONES' | 'LICENCIA' | 'PERMISO'
+
+export interface Restriccion {
+  id: number
+  empleadoId: number
+  fechaDesde: string
+  fechaHasta: string
+  tipo: TipoRestriccion
+  motivo: string | null
+  eliminable: boolean
+}
+
+export interface CuotaPropuesta {
+  empleadoId: number
+  capacidad: number
+  cuotaEsperada: number
+  asignados: number
+  deficitPrevio: number
+  desviacion: number
+}
+
+export interface DetallePropuesta {
+  id: number
+  configTurnoId: number
+  fecha: string
+  empleadoId: number
+  esExcepcion: boolean
+  motivoExcepcion: string | null
+  editadoManual: boolean
+  empleadoOriginalId: number | null
+}
+
+export interface ExcepcionPropuesta {
+  configTurnoId: number
+  fecha: string
+  tipo: 'COBERTURA_INCOMPLETA' | 'SOBRE_CUOTA'
+  empleadoId: number | null
+  cupos: number
+  motivo: string
+}
+
+export interface Propuesta {
+  id: number
+  equipoId: number
+  sucursalId: number
+  anio: number
+  mes: number
+  estado: 'GENERADA' | 'AJUSTADA' | 'PUBLICADA' | 'DESCARTADA'
+  totalTurnosPersona: number
+  sumaCapacidad: number
+  desviacionMaxima: number
+  pctExcepciones: number
+  duracionMs: number | null
+  turnosOmitidos: number
+  calendarioId: number | null
+  generadaEn: string
+  publicadaEn: string | null
+  version: number
+  cumpleCriterio: boolean
+  cuotas: CuotaPropuesta[]
+  detalles: DetallePropuesta[]
+  excepciones: ExcepcionPropuesta[]
+}
+
+export interface AsignacionCalendario {
+  id: number
+  configTurnoId: number
+  turno: string
+  horaInicio: string | null
+  horaFin: string | null
+  fecha: string
+  empleadoId: number
+  empleadoEfectivoId: number | null
+  estado: string
+  esExcepcion: boolean
+  motivoExcepcion: string | null
+}
+
+export interface Calendario {
+  id: number
+  equipoId: number
+  sucursalId: number
+  anio: number
+  mes: number
+  version: number
+  estado: string
+  propuestaId: number | null
+  publicadoEn: string
+  asignaciones: AsignacionCalendario[]
+}
+
+export interface CambioCalendario {
+  id: number
+  calendarioId: number
+  asignacionTurnoId: number | null
+  tipoCambio: string
+  valorAnterior: string | null
+  valorNuevo: string | null
+  realizadoPor: string
+  realizadoEn: string
+}
+
+export interface MiTurno {
+  asignacionId: number
+  fecha: string
+  turno: string
+  horaInicio: string | null
+  horaFin: string | null
+  equipoId: number
+  sucursalId: number
+  estado: string
+  cubroUnReemplazo: boolean
+}

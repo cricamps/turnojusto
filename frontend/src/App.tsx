@@ -9,8 +9,12 @@ import { Empleados } from './paginas/Empleados'
 import { Empresa } from './paginas/Empresa'
 import { Equipos } from './paginas/Equipos'
 import { Inicio } from './paginas/Inicio'
+import { Calendario } from './paginas/Calendario'
+import { Feriados } from './paginas/Feriados'
 import { Login } from './paginas/Login'
-import { Proximamente } from './paginas/Proximamente'
+import { MiDisponibilidad } from './paginas/MiDisponibilidad'
+import { MisTurnos } from './paginas/MisTurnos'
+import { Turnos } from './paginas/Turnos'
 import { SinAcceso } from './paginas/SinAcceso'
 
 function AppAutenticada() {
@@ -28,14 +32,17 @@ function AppAutenticada() {
   return (
     <Routes>
       <Route element={<Layout perfil={perfil} />}>
-        <Route index element={esEmpleado ? <Navigate to="/mi-ficha" replace /> : <Inicio perfil={perfil} />} />
+        <Route index element={esEmpleado ? <Navigate to="/mis-turnos" replace /> : <Inicio perfil={perfil} />} />
         <Route path="mi-ficha" element={<EmpleadoDetalle perfil={perfil} idPropio={perfil.empleadoId} />} />
         {perfil.rol === 'ADMINISTRADOR' && <Route path="empresa" element={<Empresa />} />}
         {!esEmpleado && <Route path="equipos" element={<Equipos perfil={perfil} />} />}
         {!esEmpleado && <Route path="empleados" element={<Empleados perfil={perfil} />} />}
         {!esEmpleado && <Route path="empleados/:id" element={<EmpleadoDetalle perfil={perfil} />} />}
-        <Route path="turnos" element={<Proximamente titulo="Configuración de turnos" sprint="Sprint 2 (semana 6)" />} />
-        <Route path="calendario" element={<Proximamente titulo="Calendario y propuesta" sprint="Sprint 2 (semana 6)" />} />
+        {!esEmpleado && <Route path="turnos" element={<Turnos perfil={perfil} />} />}
+        {!esEmpleado && <Route path="calendario" element={<Calendario perfil={perfil} />} />}
+        <Route path="feriados" element={<Feriados perfil={perfil} />} />
+        <Route path="mis-turnos" element={<MisTurnos />} />
+        <Route path="disponibilidad" element={<MiDisponibilidad perfil={perfil} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
