@@ -74,6 +74,7 @@ export function Reportes({ perfil }: { perfil: Perfil }) {
           </TextField>
           {esAdmin && (
             <TextField select label="Sucursal" value={sucursalId} sx={{ minWidth: 220 }}
+              InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}
               onChange={(e) => setSucursalId(e.target.value === '' ? '' : Number(e.target.value))}>
               <MenuItem value="">Toda la empresa</MenuItem>
               {sucursales.map((s) => <MenuItem key={s.id} value={s.id}>{s.nombre}</MenuItem>)}
