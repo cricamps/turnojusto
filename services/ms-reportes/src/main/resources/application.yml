@@ -1,0 +1,58 @@
+# ms-reportes · configuración. No tiene base de datos propia en este incremento: arma cada
+# reporte en línea con lo que publican ms-turnos, ms-asignacion, ms-empleados y ms-organizacion
+# (el modelo de lectura REP alimentado por eventos llega con Service Bus).
+server:
+  port: ${PORT:8080}
+  servlet:
+    context-path: ${TJ_CONTEXT_PATH:}
+  shutdown: graceful
+
+spring:
+  application:
+    name: ms-reportes
+  threads:
+    virtual:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${TJ_JWT_EMISOR:}
+          audiences: ${TJ_JWT_AUDIENCIA:}
+
+tj:
+  organizacion:
+    url: ${TJ_ORGANIZACION_URL:http://localhost:8081}
+  empleados:
+    url: ${TJ_EMPLEADOS_URL:http://localhost:8082}
+  turnos:
+    url: ${TJ_TURNOS_URL:http://localhost:8083}
+  asignacion:
+    url: ${TJ_ASIGNACION_URL:http://localhost:8084}
+  cors:
+    origenes: ${TJ_CORS_ORIGENES:*}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  servicio: ms-reportes
+  version: '@project.version@'
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    cl.turnojusto: INFO
