@@ -5,12 +5,14 @@ import cl.turnojusto.turnos.calendario.CalendarioDtos.HistorialResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.MiTurnoResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionRequest;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionResponse;
+import cl.turnojusto.turnos.calendario.CalendarioDtos.TurnoPublicadoResponse;
 import cl.turnojusto.turnos.seguridad.ContextoActual;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.YearMonth;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,6 +50,13 @@ public class CalendarioController {
                                                         @RequestParam int mes) {
         return servicio.publicado(ContextoActual.obtener(), equipoId, anio, mes)
                 .map(ResponseEntity::ok).orElse(ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/publicados")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
+    @Operation(summary = "Turnos publicados de un rango de meses (base de los reportes de equidad)")
+    public List<TurnoPublicadoResponse> publicados(@RequestParam YearMonth desde, @RequestParam YearMonth hasta) {
+        return servicio.publicadosEntre(ContextoActual.obtener(), desde, hasta);
     }
 
     @GetMapping("/historial")

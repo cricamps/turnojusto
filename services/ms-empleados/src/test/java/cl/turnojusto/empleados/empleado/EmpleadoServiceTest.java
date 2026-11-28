@@ -21,6 +21,7 @@ import cl.turnojusto.empleados.outbox.RegistroEventos;
 import cl.turnojusto.empleados.seguridad.ContextoUsuario;
 import cl.turnojusto.empleados.seguridad.Rol;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -192,5 +193,20 @@ class EmpleadoServiceTest {
         when(empleados.save(any(Empleado.class))).thenAnswer(i -> i.getArgument(0));
         assertThat(servicio.reactivar(ADMIN, 50L).estado()).isEqualTo(EstadoEmpleado.ACTIVO);
         verify(ubicacion).validar(1001L, 2001L);
+    }
+
+    @Test
+    @DisplayName("CP-28: el directorio muestra solo nombre, sucursal y equipo de las personas activas, filtrable por sucursal")
+    void directorio() {
+        Empleado otra = new Empleado(1000L, 1002L, 2003L, "11111111-1", "Bea", "Soto", "b@demo.cl",
+                LocalDate.of(2026, 1, 1), Rol.EMPLEADO);
+        otra.setIdParaPruebas(51L);
+        when(empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(1000L, EstadoEmpleado.ACTIVO))
+                .thenReturn(List.of(existente, otra));
+        assertThat(servicio.directorio(EMPL, null)).extracting("nombre").containsExactly("Ana Pérez", "Bea Soto");
+        var deMatriz = servicio.directorio(EMPL, 1001L);
+        assertThat(deMatriz).hasSize(1);
+        assertThat(deMatriz.get(0).id()).isEqualTo(50L);
+        assertThat(deMatriz.get(0).equipoId()).isEqualTo(2001L);
     }
 }

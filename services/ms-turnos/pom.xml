@@ -12,7 +12,7 @@
 
     <groupId>cl.turnojusto</groupId>
     <artifactId>ms-turnos</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <name>ms-turnos</name>
     <description>TurnoJusto · Microservicio de turnos (configuración, calendarios publicados y su historial)</description>
 

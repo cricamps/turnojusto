@@ -112,4 +112,16 @@ class EmpleadoControllerTest {
         // Actuator no se carga en @WebMvcTest; basta con verificar que la ruta no exige token.
         mvc.perform(get("/actuator/health")).andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("CP-28: un Empleado puede consultar el directorio para elegir reemplazante")
+    void directorioEmpleado() throws Exception {
+        comoRol(Rol.EMPLEADO);
+        when(servicio.directorio(any(), any())).thenReturn(java.util.List.of(
+                new cl.turnojusto.empleados.empleado.dto.DirectorioResponse(7L, "Ana Pérez", 1001L, 2001L, Rol.EMPLEADO)));
+        mvc.perform(get("/api/v1/empleados/directorio").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Ana Pérez"))
+                .andExpect(jsonPath("$[0].rut").doesNotExist());
+    }
 }

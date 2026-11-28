@@ -14,6 +14,9 @@ public interface EmpleadoRepository extends JpaRepository<Empleado, Long>, JpaSp
 
     Optional<Empleado> findByIdAndEmpresaId(Long id, Long empresaId);
 
+    /** Fichas activas de la empresa, para el directorio de reemplazos (F10). */
+    List<Empleado> findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(Long empresaId, EstadoEmpleado estado);
+
     boolean existsByEmpresaIdAndRut(Long empresaId, String rut);
 
     boolean existsByEmpresaIdAndRutAndIdNot(Long empresaId, String rut, Long id);

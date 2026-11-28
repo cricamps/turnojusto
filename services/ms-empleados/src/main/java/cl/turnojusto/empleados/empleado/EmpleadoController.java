@@ -2,6 +2,7 @@ package cl.turnojusto.empleados.empleado;
 
 import cl.turnojusto.empleados.comun.Pagina;
 import cl.turnojusto.empleados.empleado.dto.DesactivacionRequest;
+import cl.turnojusto.empleados.empleado.dto.DirectorioResponse;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoRequest;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoResponse;
 import cl.turnojusto.empleados.empleado.dto.PerfilResponse;
@@ -62,6 +63,12 @@ public class EmpleadoController {
     @Operation(summary = "Totales de empleados activos e inactivos de la empresa")
     public ResumenResponse resumen() {
         return servicio.resumen(ContextoActual.obtener());
+    }
+
+    @GetMapping("/directorio")
+    @Operation(summary = "Directorio mínimo de personas activas (nombre, sucursal y equipo) para elegir reemplazante")
+    public List<DirectorioResponse> directorio(@RequestParam(required = false) Long sucursalId) {
+        return servicio.directorio(ContextoActual.obtener(), sucursalId);
     }
 
     @GetMapping("/{id}")

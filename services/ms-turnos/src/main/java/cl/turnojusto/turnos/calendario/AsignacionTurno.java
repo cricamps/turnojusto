@@ -75,8 +75,34 @@ public class AsignacionTurno extends Auditoria {
         this.calendario = calendario;
     }
 
+    /**
+     * Registra que otra persona cubre este turno (reemplazo aprobado, F10). El titular se conserva
+     * en {@code EMPLEADO_ID} y quien cubre queda en {@code EMPLEADO_EFECTIVO_ID}, porque la equidad
+     * suma el turno a quien realmente lo cubrió.
+     */
+    public void cubrirCon(Long reemplazanteId) {
+        if (!"ASIGNADO".equals(estado) || empleadoEfectivoId != null) {
+            throw new IllegalStateException("El turno ya no está asignado a su titular");
+        }
+        this.empleadoEfectivoId = reemplazanteId;
+        this.estado = "REEMPLAZADO";
+    }
+
+    /** Persona que cubre el turno: el reemplazante si lo hubo, si no el titular. */
+    public Long cubiertoPor() {
+        return empleadoEfectivoId != null ? empleadoEfectivoId : empleadoId;
+    }
+
     public Long getId() {
         return id;
+    }
+
+    public Long getEmpresaId() {
+        return empresaId;
+    }
+
+    public Long getSucursalId() {
+        return sucursalId;
     }
 
     public Calendario getCalendario() {

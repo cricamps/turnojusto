@@ -7,6 +7,7 @@ import cl.turnojusto.turnos.calendario.CalendarioDtos.HistorialResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.MiTurnoResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionRequest;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionResponse;
+import cl.turnojusto.turnos.calendario.CalendarioDtos.TurnoPublicadoResponse;
 import cl.turnojusto.turnos.comun.RecursoNoEncontradoException;
 import cl.turnojusto.turnos.comun.ReglaNegocioException;
 import cl.turnojusto.turnos.configuracion.ConfigTurno;
@@ -159,6 +160,24 @@ public class CalendarioService {
                             a.getCalendario().getEquipoId(), a.getCalendario().getSucursalId(), a.getEstado(),
                             !a.getEmpleadoId().equals(ctx.empleadoId()));
                 }).toList();
+    }
+
+    /**
+     * Turnos publicados de un rango de meses (F11). El Administrador ve la empresa; el
+     * Coordinador, su sucursal.
+     */
+    @Transactional(readOnly = true)
+    public List<TurnoPublicadoResponse> publicadosEntre(ContextoUsuario ctx, YearMonth desde, YearMonth hasta) {
+        if (hasta.isBefore(desde) || desde.plusMonths(24).isBefore(hasta)) {
+            throw new ReglaNegocioException("El rango debe ir de un mes a otro posterior, con un máximo de 24 meses");
+        }
+        return asignaciones.publicadasEntre(ctx.empresaId(), desde.atDay(1), hasta.atEndOfMonth()).stream()
+                .filter(a -> visible(ctx, a.getCalendario()))
+                .map(a -> new TurnoPublicadoResponse(a.getId(), a.getCalendario().getId(),
+                        a.getCalendario().getPropuestaId(), a.getCalendario().getEquipoId(), a.getSucursalId(),
+                        a.getFecha(), a.getConfigTurnoId(), a.getEmpleadoId(), a.cubiertoPor(), a.getEstado(),
+                        Boolean.TRUE.equals(a.getEsExcepcion())))
+                .toList();
     }
 
     private void validar(ContextoUsuario ctx, PublicacionRequest req, Equipo equipo) {

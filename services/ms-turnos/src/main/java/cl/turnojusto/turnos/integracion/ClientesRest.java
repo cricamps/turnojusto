@@ -55,6 +55,14 @@ public class ClientesRest implements ConsultaOrganizacion, ConsultaEmpleados {
         return ids;
     }
 
+    @Override
+    public List<Persona> directorio() {
+        Persona[] personas = empleados.leer(c -> c.get().uri("/api/v1/empleados/directorio")
+                .header(ClienteServicio.AUTORIZACION, ClienteServicio.bearer())
+                .retrieve().body(Persona[].class), "No se pudo leer el directorio");
+        return personas == null ? List.of() : List.of(personas);
+    }
+
     record Pagina(List<Ficha> contenido) {
     }
 

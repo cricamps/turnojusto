@@ -184,4 +184,23 @@ class CalendarioServiceTest {
                 .thenReturn(Optional.of(otroEquipo));
         assertThat(servicio.publicado(EMPLEADA, 2002L, 2026, 12)).isEmpty();
     }
+
+    @Test
+    @DisplayName("F11: turnos publicados del rango para reportes; cada turno suma a quien lo cubre")
+    void publicadosParaReportes() {
+        Calendario cal = new Calendario(1000L, 1001L, 2001L, 2026, 12, 1, 77L, "oid-c");
+        AsignacionTurno t = new AsignacionTurno(1000L, 1001L, 5001L, VIERNES_4, 3002L, false, null);
+        cal.agregar(t);
+        t.cubrirCon(3003L);
+        when(asignaciones.publicadasEntre(1000L, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(t));
+        var lista = servicio.publicadosEntre(COORD, java.time.YearMonth.of(2026, 11), java.time.YearMonth.of(2026, 12));
+        assertThat(lista).singleElement().satisfies(x -> {
+            assertThat(x.empleadoId()).isEqualTo(3002L);
+            assertThat(x.cubiertoPor()).isEqualTo(3003L);
+            assertThat(x.propuestaId()).isEqualTo(77L);
+        });
+        assertThatThrownBy(() -> servicio.publicadosEntre(COORD, java.time.YearMonth.of(2026, 12),
+                java.time.YearMonth.of(2026, 11))).isInstanceOf(ReglaNegocioException.class);
+    }
 }

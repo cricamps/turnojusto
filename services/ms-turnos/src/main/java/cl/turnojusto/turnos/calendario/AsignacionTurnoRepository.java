@@ -20,4 +20,21 @@ public interface AsignacionTurnoRepository extends JpaRepository<AsignacionTurno
              order by a.fecha""")
     List<AsignacionTurno> publicadosDe(@Param("empresaId") Long empresaId, @Param("empleadoId") Long empleadoId,
                                        @Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    /** Turnos de calendarios publicados de la empresa en un rango (reportes de equidad, F11). */
+    @Query("""
+            select a from AsignacionTurno a join fetch a.calendario c
+             where c.empresaId = :empresaId and c.estado = 'PUBLICADO'
+               and a.fecha between :desde and :hasta
+             order by a.fecha""")
+    List<AsignacionTurno> publicadasEntre(@Param("empresaId") Long empresaId, @Param("desde") LocalDate desde,
+                                          @Param("hasta") LocalDate hasta);
+
+    /** Turnos publicados que se cubrieron con un reemplazo aprobado en un rango. */
+    @Query("""
+            select a from AsignacionTurno a join a.calendario c
+             where c.empresaId = :empresaId and c.estado = 'PUBLICADO' and a.empleadoEfectivoId is not null
+               and a.fecha between :desde and :hasta""")
+    List<AsignacionTurno> reemplazadasEntre(@Param("empresaId") Long empresaId, @Param("desde") LocalDate desde,
+                                            @Param("hasta") LocalDate hasta);
 }

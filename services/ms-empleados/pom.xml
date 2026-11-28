@@ -12,7 +12,7 @@
 
     <groupId>cl.turnojusto</groupId>
     <artifactId>ms-empleados</artifactId>
-    <version>0.1.0</version>
+    <version>0.3.0</version>
     <name>ms-empleados</name>
     <description>TurnoJusto · Microservicio de empleados (fichas, traslados y desactivación)</description>
 

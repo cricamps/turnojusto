@@ -52,4 +52,10 @@ public final class CalendarioDtos {
                                     String valorAnterior, String valorNuevo, String realizadoPor,
                                     OffsetDateTime realizadoEn) {
     }
+
+    /** Turno publicado en forma plana, para reportes (F11). {@code cubiertoPor} suma la equidad. */
+    public record TurnoPublicadoResponse(Long asignacionId, Long calendarioId, Long propuestaId, Long equipoId,
+                                         Long sucursalId, LocalDate fecha, Long configTurnoId, Long empleadoId,
+                                         Long cubiertoPor, String estado, boolean esExcepcion) {
+    }
 }

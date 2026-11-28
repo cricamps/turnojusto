@@ -7,6 +7,7 @@ import cl.turnojusto.empleados.comun.ReglaNegocioException;
 import cl.turnojusto.empleados.comun.Rut;
 import cl.turnojusto.empleados.empleado.dto.DesactivacionRequest;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoRequest;
+import cl.turnojusto.empleados.empleado.dto.DirectorioResponse;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoResponse;
 import cl.turnojusto.empleados.empleado.dto.ResumenResponse;
 import cl.turnojusto.empleados.empleado.dto.TrasladoRequest;
@@ -70,6 +71,18 @@ public class EmpleadoService {
         var page = empleados.findAll(Specification.allOf(filtros),
                 PageRequest.of(Math.max(pagina, 0), Math.clamp(tamano, 1, 100), orden));
         return Pagina.de(page, EmpleadoResponse::de);
+    }
+
+    /**
+     * Directorio de la empresa: personas activas con nombre, sucursal y equipo. Lo usan todos los
+     * roles para elegir quién cubre un turno (F10) y mostrar nombres en reportes; por eso no
+     * incluye RUT ni correo.
+     */
+    @Transactional(readOnly = true)
+    public List<DirectorioResponse> directorio(ContextoUsuario ctx, Long sucursalId) {
+        return empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(ctx.empresaId(), EstadoEmpleado.ACTIVO)
+                .stream().filter(e -> sucursalId == null || sucursalId.equals(e.getSucursalId()))
+                .map(DirectorioResponse::de).toList();
     }
 
     @Transactional(readOnly = true)
