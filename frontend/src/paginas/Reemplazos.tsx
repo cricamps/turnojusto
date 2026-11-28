@@ -81,7 +81,7 @@ export function Reemplazos({ perfil }: { perfil: Perfil }) {
             setPidiendo(undefined)
             if (params.has('asignacion')) { params.delete('asignacion'); setParams(params, { replace: true }) }
           }}
-          alCrear={() => setPestana('mias')} />
+          alCrear={() => { setPestana('mias'); void todas.refetch(); void bandeja.refetch() }} />
       )}
     </>
   )

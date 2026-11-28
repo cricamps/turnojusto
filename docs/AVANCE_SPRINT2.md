@@ -18,11 +18,23 @@
 
 ### Cómo probarlo con los datos de QA
 
-1. Iniciar sesión como coordinador de Cajas de Casa Matriz (`coordinador.demo@camps.cl`).
+Usuarios de prueba en Microsoft Entra ID (al pulsar *Ingresar con mi cuenta*, Microsoft pide elegir la cuenta; las contraseñas se entregan al docente por un canal privado):
+
+| Cuenta | Persona y rol |
+|---|---|
+| `coordinador.demo@CloudeGrupo2.onmicrosoft.com` | Carlos Soto Fuentes, Coordinador de Cajas en Casa Matriz |
+| `empleado.demo@CloudeGrupo2.onmicrosoft.com` | Valentina Rojas Díaz, Empleada de Cajas en Casa Matriz |
+
+1. Iniciar sesión como el coordinador de prueba.
 2. *Configuración de turnos*: el equipo Cajas tiene «Viernes tarde» (17:00–21:00, 2 personas) y «Sábado mañana» (09:00–14:00, 2 personas).
 3. *Feriados*, año 2026: el 18-12 es día especial de Casa Matriz y el 25-12 es Navidad.
 4. *Calendario y propuesta*, equipo Cajas, diciembre de 2026, **Generar propuesta**: no aparecen el viernes 18 ni el viernes 25; Matías González no queda asignado los viernes 4 y 11 (registró que no puede) y Camila Contreras no tiene turnos desde el 22 (vacaciones).
-5. Cambiar a una persona de un turno, publicar y revisar el historial. Con el usuario `empleado.demo@camps.cl`, abrir *Mis turnos*.
+5. Cambiar a una persona de un turno, publicar y revisar el historial. (El calendario de diciembre de Cajas ya está publicado en QA.)
+6. Con la cuenta del empleado, abrir *Mis turnos* y pulsar **Pedir reemplazo** en un turno futuro; elegir a un compañero e indicar el motivo.
+7. Con la cuenta del coordinador, abrir *Reemplazos → Por decidir* y **Aprobar** (o **Rechazar** con motivo). Al aprobarse, el turno pasa a quien lo cubre, queda en el historial y aparece en *Mis turnos* de ambos.
+8. En *Reportes*, elegir el rango de meses: el reemplazo suma el turno a quien lo cubrió. **Exportar a Excel** descarga el .xlsx.
+
+Verificado en QA el 28-11-2026: Valentina pidió que Benjamín Martínez cubriera su turno del sábado 19-12, Carlos Soto lo aprobó y el reporte de diciembre quedó con Benjamín en 3 turnos cubiertos (+0,33) y Valentina en 2 (−0,67), con la desviación máxima en 0,67.
 
 ## El algoritmo de asignación equitativa
 
