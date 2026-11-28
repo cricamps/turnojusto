@@ -162,7 +162,7 @@ export function EmpleadoDetalle({ perfil, idPropio }: { perfil: Perfil; idPropio
             <Kpi icono={<SwapIcon fontSize="small" />} titulo="Traslados" valor={traslados?.length ?? 0} detalle="cambios de sucursal o equipo" />
             <Kpi icono={<PersonOffIcon fontSize="small" />} titulo="Rol" valor={<Typography variant="h5" component="span">{nombreRol[e.rol]}</Typography>} detalle={e.cuentaVinculada ? 'cuenta vinculada a Entra' : 'aún no inicia sesión'} />
           </Stack>
-          <Alert severity="info">La cuota esperada (e = T × c / Σc) y la desviación de cada mes se ven en Calendario y propuesta; el acumulado histórico por persona llega con Reportes (Sprint 3).</Alert>
+          <Alert severity="info">La cuota esperada (e = T × c / Σc) y la desviación de cada mes se ven en Calendario y propuesta; el acumulado histórico por persona está en Reportes.</Alert>
         </>
       ) : (
         <Paper>

@@ -161,7 +161,7 @@ export function Layout({ perfil }: { perfil: Perfil }) {
             </Stack>
             <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
               <MenuItem disabled>{perfil.correo}</MenuItem>
-              <MenuItem onClick={() => instance.logoutRedirect()}><LogoutIcon fontSize="small" sx={{ mr: 1 }} />Cerrar sesión</MenuItem>
+              <MenuItem onClick={() => instance.logoutRedirect({ account: instance.getActiveAccount() ?? undefined, postLogoutRedirectUri: window.location.origin })}><LogoutIcon fontSize="small" sx={{ mr: 1 }} />Cerrar sesión</MenuItem>
             </Menu>
           </Toolbar>
         </AppBar>
