@@ -12,7 +12,9 @@
 | F6 | Calendario de feriados | En *Feriados*, ver los feriados nacionales de Chile 2026 y del primer semestre de 2027, los regionales de la sucursal y sus días especiales. El Administrador (cualquier sucursal) y el Coordinador (la suya) registran y eliminan días especiales, por ejemplo un inventario. Ninguno de esos días genera turnos en esa sucursal. | ms-organizacion |
 | F7 | Disponibilidad | En *Mi disponibilidad* el Empleado registra los días en que no puede y sus vacaciones (desde hoy en adelante). En la ficha de cada persona, pestaña *Disponibilidad*, el Coordinador y el Administrador registran además licencias y permisos. Las restricciones de una persona no se pueden cruzar. | ms-empleados |
 | F8 | Generación automática equitativa | En *Calendario y propuesta*, elegir equipo y mes y pulsar **Generar propuesta**. El sistema muestra el calendario propuesto, la tabla de equidad (capacidad *c*, cuota *e = T × c / Σc*, déficit previo, asignados y desviación *d*), los indicadores (T, Σc, desviación máxima, % de excepciones, turnos omitidos por feriado y tiempo de cálculo) y las excepciones con su causa. El coordinador puede **cambiar a una persona** de un turno (el sistema solo acepta a alguien del equipo que esté disponible ese día y recalcula las cuotas) y luego **Publicar**. Cada publicación crea una versión del calendario del mes y queda en el **historial**. | ms-asignacion (nuevo) + ms-turnos |
-| F9 (adelanto) | Mis turnos | El Empleado ve sus turnos publicados del mes con el próximo destacado. La versión para celular y los reemplazos se completan en el Sprint 3. | ms-turnos |
+| F9 (adelanto) | Mis turnos | El Empleado ve sus turnos publicados del mes con el próximo destacado, si cubre un reemplazo y un botón **Pedir reemplazo** en cada turno futuro. La versión para celular se completa en el Sprint 3. | ms-turnos |
+| F10 (adelanto del Sprint 3) | Reemplazos con doble aprobación | En *Reemplazos*, cualquier persona pide que un compañero (de su sucursal o de otra) cubra un turno publicado que aún no empieza. El coordinador de la sucursal del turno lo **aprueba** o **rechaza** con motivo; si el reemplazante es de otra sucursal, además su coordinador **autoriza la salida**, en cualquier orden (con una sola aprobación queda *Aprobación parcial* y el turno sigue con quien lo pidió). Al quedar aprobado, el turno pasa a quien lo cubre, queda en el historial del calendario y en *Mis turnos* de ambos. Las solicitudes sin decidir vencen solas cuando empieza el turno. | ms-turnos + ms-empleados (directorio) |
+| F11 (adelanto del Sprint 3) | Reportes y exportación a Excel | En *Reportes*, elegir un rango de meses (y sucursal, el Administrador): indicadores consolidados, tabla por sucursal, acumulado por persona (asignados, cubiertos, reemplazos dados y recibidos, cuota *e*, desviación *d* y promedio mensual, en rojo si \|d\| > 1) y totales por mes. **Exportar a Excel** descarga un .xlsx con las hojas Resumen, Personas, Sucursales y Por mes. Un reemplazo suma el turno a quien lo cubrió. | **ms-reportes** (nuevo) |
 
 ### Cómo probarlo con los datos de QA
 
@@ -47,9 +49,10 @@ Está en `services/ms-asignacion/src/main/java/cl/turnojusto/asignacion/algoritm
 | Descubrimiento y balanceo | ALB interno de AWS, un listener por microservicio | Terraform | Operativo |
 | Identidad (IDaaS) | Microsoft Entra ID (Azure) | App TurnoJusto con 3 app roles | Operativa |
 | Base de datos | Oracle Autonomous Database (Santiago) | Esquemas ORG, EMP, TUR y ASG en v3 | Operativa |
-| ms-reportes, fn-notificaciones y Service Bus | AWS y Azure | Sprint 3 | Pendiente |
+| **ms-reportes** (nuevo, adelanto del Sprint 3) | AWS ECS Fargate (listener 8085) | Imagen propia en ECR, servicio ECS independiente; arma los reportes en línea con el token del usuario, sin base de datos propia en este incremento | Operativo |
+| fn-notificaciones y Service Bus | Azure | Sprint 3 (el outbox ya registra `ReemplazoSolicitado`, `ReemplazoAprobado`, `ReemplazoRechazado` y `ReemplazoVencido`) | Pendiente |
 
-Cada microservicio se construye, publica y despliega por separado, con su `Dockerfile` multietapa (usuario sin privilegios y *health check*), su repositorio en ECR, su definición de tarea, su servicio ECS, su grupo de logs y su usuario de base de datos con solo DML sobre su esquema. La salud de cada uno es pública en `<API>/{organizacion|empleados|turnos|asignacion}/actuator/health` y su contrato OpenAPI en `<API>/<servicio>/v3/api-docs`.
+Cada microservicio se construye, publica y despliega por separado, con su `Dockerfile` multietapa (usuario sin privilegios y *health check*), su repositorio en ECR, su definición de tarea, su servicio ECS, su grupo de logs y su usuario de base de datos con solo DML sobre su esquema. La salud de cada uno es pública en `<API>/{organizacion|empleados|turnos|asignacion|reportes}/actuator/health` y su contrato OpenAPI en `<API>/<servicio>/v3/api-docs`.
 
 ### Comunicación entre servicios
 
@@ -57,7 +60,9 @@ Cada microservicio se construye, publica y despliega por separado, con su `Docke
 SPA ──► API Gateway ──► ms-asignacion ──► ms-turnos        (turnos tipo; publicar el calendario)
                               │      └──► ms-organizacion  (equipo y feriados de la sucursal)
                               └─────────► ms-empleados     (integrantes y disponibilidad)
-        ms-turnos ──► ms-organizacion (horario de la sucursal) y ms-empleados (integrantes)
+        ms-turnos ──► ms-organizacion (horario de la sucursal) y ms-empleados (integrantes y directorio)
+SPA ──► API Gateway ──► ms-reportes ──► ms-turnos (turnos publicados y reemplazos aprobados), ms-asignacion (cuotas),
+                                        ms-empleados (directorio) y ms-organizacion (sucursales y equipos)
 ```
 
 Todas las llamadas internas van por el ALB con el token del usuario (*token relay*), timeouts de 3 s y 10 s y un reintento en las lecturas; si un servicio no responde, el usuario recibe un 503 con un mensaje claro. La publicación guarda el evento `TurnoPublicado` en el outbox de ms-turnos en la misma transacción.
@@ -67,12 +72,13 @@ Todas las llamadas internas van por el ALB con el token del usuario (*token rela
 | Componente | Pruebas | Cobertura de líneas |
 |---|---|---|
 | ms-organizacion | 48 | 66,5 % |
-| ms-empleados | 61 | 73,7 % |
-| ms-turnos | 35 | 74,0 % |
+| ms-empleados | 63 | 74,0 % |
+| ms-turnos | 64 | 80,6 % |
 | ms-asignacion | 30 | 79,9 % |
-| Frontend | 11 (Vitest) | — |
+| ms-reportes (nuevo) | 19 | 89,0 % |
+| Frontend | 17 (Vitest) | — |
 
-Casos del plan de pruebas cubiertos por pruebas automatizadas en este sprint: **CP-03, CP-04, CP-05 (preliminar), CP-06, CP-07 (parcial), CP-14, CP-15 (parcial), CP-25, CP-26, CP-27 y CP-32**. El nombre de cada prueba comienza con el ID del caso. El estado de los 32 casos está en el plan de pruebas v4 (`docs/experiencia1`).
+Casos del plan de pruebas cubiertos por pruebas automatizadas en este sprint: **CP-03, CP-04, CP-05 (preliminar), CP-06, CP-07 (parcial), CP-14, CP-15 (parcial), CP-25, CP-26, CP-27 y CP-32**, y con el adelanto del Sprint 3 los de reemplazos **CP-28, CP-29, CP-30 y CP-31**. El nombre de cada prueba comienza con el ID del caso. El estado de los 32 casos está en el plan de pruebas v4 (`docs/experiencia1`).
 
 ## Documentos actualizados en esta entrega
 
@@ -80,4 +86,4 @@ Ver [`docs/experiencia1/README.md`](experiencia1/README.md): propuesta y plan de
 
 ## Pendiente para el Sprint 3
 
-Reemplazos con doble aprobación (F10), notificaciones por correo con Azure Functions y Service Bus, reportes y exportación a Excel (F11), Mis turnos para celular, la colección Newman de permisos contra QA y subir la cobertura de ms-organizacion sobre 70 %.
+Reemplazos (F10) y reportes con exportación a Excel (F11) ya se adelantaron y están en QA (versión `v0.3.0`). Quedan las notificaciones por correo con Azure Functions y Service Bus (y con ellas el modelo de lectura REP de ms-reportes alimentado por eventos), Mis turnos para celular, la colección Newman de permisos contra QA y subir la cobertura de ms-organizacion sobre 70 %.

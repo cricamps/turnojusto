@@ -61,3 +61,31 @@ export async function api<T>(ruta: string, opciones: { metodo?: string; cuerpo?:
   if (respuesta.status === 204) return undefined as T
   return respuesta.json() as Promise<T>
 }
+
+/** Descarga un archivo de la API (por ejemplo, el Excel de reportes) con el token del usuario. */
+export async function descargar(ruta: string, nombrePorDefecto: string): Promise<void> {
+  if (!config.apiUrl) throw new ErrorApi(0, 'La API de TurnoJusto aún no está configurada en este sitio.')
+  let respuesta: Response
+  try {
+    respuesta = await fetch(`${config.apiUrl}${ruta}`, { headers: { Authorization: `Bearer ${await token()}` } })
+  } catch {
+    throw new ErrorApi(0, 'Los servicios de TurnoJusto no están disponibles en este momento. Intenta nuevamente más tarde.')
+  }
+  if (!respuesta.ok) {
+    let detalle = 'No se pudo descargar el archivo.'
+    try {
+      detalle = (await respuesta.json()).detail ?? detalle
+    } catch { /* sin cuerpo */ }
+    throw new ErrorApi(respuesta.status, detalle)
+  }
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? ''
+  const nombre = /filename="?([^";]+)"?/.exec(disposicion)?.[1] ?? nombrePorDefecto
+  const url = URL.createObjectURL(await respuesta.blob())
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = nombre
+  document.body.appendChild(enlace)
+  enlace.click()
+  enlace.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

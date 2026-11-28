@@ -6,7 +6,7 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 
 > **Sistema en línea:** https://turnojusto.xkcx.cl · **API:** Amazon API Gateway (ver la salida del workflow *Despliegue QA*)
 >
-> **Estado: Sprint 2 (semana 6) · versión `v0.2.0-sprint2`.** Hay cuatro microservicios desplegados de forma independiente y el frontend está publicado. El detalle está en [docs/AVANCE_SPRINT2.md](docs/AVANCE_SPRINT2.md) (Sprint 1: [docs/AVANCE_SPRINT1.md](docs/AVANCE_SPRINT1.md)). Los documentos de la Experiencia 1 actualizados están en [docs/experiencia1](docs/experiencia1/README.md).
+> **Estado: Sprint 2 (semana 6) · versión `v0.2.0-sprint2`.** Hay cinco microservicios desplegados de forma independiente y el frontend está publicado; reemplazos (F10) y reportes (F11) se adelantaron del Sprint 3 en `v0.3.0`. El detalle está en [docs/AVANCE_SPRINT2.md](docs/AVANCE_SPRINT2.md) (Sprint 1: [docs/AVANCE_SPRINT1.md](docs/AVANCE_SPRINT1.md)). Los documentos de la Experiencia 1 actualizados están en [docs/experiencia1](docs/experiencia1/README.md).
 
 ---
 
@@ -24,11 +24,12 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 │        │ HTTPS + Bearer JWT                                        │                       │
 │        ▼                                                           │                       │
 │  API Gateway (HTTP API) ── autorizador JWT de Entra ── VPC Link    │                       │
-│        │   ALB interno (:8081 organización · :8082 empleados · :8083 turnos · :8084 asignación) │
+│        │   ALB interno (:8081 organización · :8082 empleados · :8083 turnos · :8084 asignación · :8085 reportes)
 │        ├──► ECS Fargate · ms-organizacion ◄──── REST ────► ECS Fargate · ms-empleados      │
 │        │       (empresa, sucursales, equipos, feriados)  (fichas, traslados, disponibilidad)│
-│        ├──► ECS Fargate · ms-turnos      (turnos tipo, calendarios publicados, Mis turnos) │
-│        └──► ECS Fargate · ms-asignacion  (algoritmo equitativo: propuesta editable)        │
+│        ├──► ECS Fargate · ms-turnos      (turnos tipo, calendarios, Mis turnos, reemplazos) │
+│        ├──► ECS Fargate · ms-asignacion  (algoritmo equitativo: propuesta editable)        │
+│        └──► ECS Fargate · ms-reportes    (equidad por persona y sucursal; Excel)           │
 │  ECR (imágenes) · Secrets Manager (claves) · CloudWatch Logs                               │
 └────────────────┬───────────────────────────────────────────────────┬───────────────────────┘
                  │ TLS 1.2 (JDBC)                                    │
@@ -42,7 +43,7 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 |---|---|
 | Microservicios + base de datos por servicio | `ms-organizacion` es dueño de ORG, `ms-empleados` de EMP, `ms-turnos` de TUR y `ms-asignacion` de ASG. No hay llaves foráneas entre esquemas. |
 | API Gateway | Un solo punto de entrada valida el JWT (emisor, audiencia y vigencia) antes de enrutar. |
-| Descubrimiento de servicios | Un ALB interno tiene un listener por microservicio (8081 a 8084). API Gateway llega a él por el VPC Link y los servicios se llaman entre sí por su DNS interno. Reemplaza a AWS Cloud Map, que el Learner Lab bloquea. |
+| Descubrimiento de servicios | Un ALB interno tiene un listener por microservicio (8081 a 8085). API Gateway llega a él por el VPC Link y los servicios se llaman entre sí por su DNS interno. Reemplaza a AWS Cloud Map, que el Learner Lab bloquea. |
 | Token relay | Un servicio reenvía el token del usuario al llamar a otro, para que cada uno aplique sus propias reglas. |
 | Outbox | Los eventos (`EmpleadoTrasladado`, `TurnoPublicado`, etc.) se guardan en la misma transacción que el cambio. |
 | Resiliencia | Las llamadas internas usan timeouts (3 s y 10 s) y un reintento en las lecturas; si un servicio no responde se informa un 503 claro. |
@@ -56,8 +57,9 @@ turnojusto/
 ├── services/
 │   ├── ms-organizacion/   Java 21 · Spring Boot 4 · empresa, sucursales, equipos y feriados (F2, F4, F6)
 │   ├── ms-empleados/      Java 21 · Spring Boot 4 · fichas, traslados, disponibilidad y contexto (F1, F3, F7)
-│   ├── ms-turnos/         Java 21 · Spring Boot 4 · configuración de turnos, calendarios e historial (F5, F9)
-│   └── ms-asignacion/     Java 21 · Spring Boot 4 · algoritmo de asignación equitativa (F8)
+│   ├── ms-turnos/         Java 21 · Spring Boot 4 · turnos, calendarios, historial y reemplazos (F5, F9, F10)
+│   ├── ms-asignacion/     Java 21 · Spring Boot 4 · algoritmo de asignación equitativa (F8)
+│   └── ms-reportes/       Java 21 · Spring Boot 4 · Apache POI · reportes de equidad y Excel (F11)
 ├── frontend/              React 19 · TypeScript · Vite · MUI · TanStack Query · MSAL (pantallas por rol)
 ├── db/                    Migraciones Flyway por esquema (V1 de la semana 4 + mejoras v2 + semilla QA)
 ├── infra/aws/             Terraform: ECR, ECS Fargate, ALB interno, API Gateway, VPC Link y Secrets Manager
@@ -80,7 +82,8 @@ Cada carpeta `services/*` es un proyecto independiente, con su propio `pom.xml` 
 | F7 | Disponibilidad: no puede, vacaciones, licencias y permisos | Implementada (Sprint 2) |
 | F8 | Generación automática equitativa, edición antes de publicar, versiones e historial | Implementada (Sprint 2) |
 | F9 | Mis turnos | Vista web (Sprint 2); versión para celular en el Sprint 3 |
-| F10 y F11 | Reemplazos, notificaciones y reportes | Sprint 3 |
+| F10 | Reemplazos con doble aprobación | Adelantado: en QA desde `v0.3.0` |
+| F11 | Reportes y exportación a Excel | Adelantado: en QA desde `v0.3.0` (las notificaciones por correo siguen en el Sprint 3) |
 
 ## API
 
@@ -95,12 +98,15 @@ Cada carpeta `services/*` es un proyecto independiente, con su propio `pom.xml` 
 | | `/api/v1/empleados/{id}/desactivar` y `/{id}/reactivar` | `POST` |
 | | `/api/v1/empleados/{id}/disponibilidad` | `GET`, `POST`, `DELETE /{restriccionId}` |
 | | `/api/v1/empleados/disponibilidad?equipoId&desde&hasta` | `GET` (restricciones de un equipo) |
+| | `/api/v1/empleados/directorio` | `GET` (nombre, sucursal y equipo de las personas activas; todos los roles) |
 | ms-organizacion | `/api/v1/feriados?sucursalId&desde&hasta` | `GET`, `POST` (día especial), `DELETE /{id}` |
 | ms-turnos | `/api/v1/turnos/config` | `GET`, `POST`, `PUT /{id}`, `POST /{id}/finalizar`, `/{id}/activar` y `/{id}/desactivar` |
-| | `/api/v1/calendarios` | `GET ?equipoId&anio&mes`, `POST` (publicar), `GET /historial`, `GET /mis-turnos` |
+| | `/api/v1/calendarios` | `GET ?equipoId&anio&mes`, `POST` (publicar), `GET /historial`, `GET /mis-turnos`, `GET /publicados?desde&hasta` |
+| | `/api/v1/reemplazos` | `POST` (pedir), `GET ?bandeja`, `GET /{id}`, `POST /{id}/aprobar`, `/{id}/rechazar` y `/{id}/cancelar`, `GET /aprobados?desde&hasta` |
+| ms-reportes | `/api/v1/reportes/equidad` | `GET ?desde&hasta&sucursalId` (JSON) y `GET /excel` (.xlsx) |
 | ms-asignacion | `/api/v1/propuestas` | `POST` (generar), `GET ?equipoId&anio&mes`, `GET /{id}`, `PUT /{id}/detalles/{detalleId}`, `POST /{id}/publicar`, `POST /{id}/descartar` |
 
-El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|empleados|turnos|asignacion}/v3/api-docs`. Los errores siguen el formato RFC 9457 (`application/problem+json`) y traen el mensaje en español.
+El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|empleados|turnos|asignacion|reportes}/v3/api-docs`. Los errores siguen el formato RFC 9457 (`application/problem+json`) y traen el mensaje en español.
 
 ## Base de datos
 

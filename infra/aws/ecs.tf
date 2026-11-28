@@ -1,12 +1,14 @@
 locals {
   # Atributos uniformes por microservicio (Terraform exige un mapa homogéneo para for_each).
+  # ms-reportes arma los reportes en línea desde los otros servicios: no usa base de datos en este incremento.
   servicios = {
-    "ms-organizacion" = { usuario = "ORG_APP", clave = aws_secretsmanager_secret.db_org.arn, puerto = 8081 }
-    "ms-empleados"    = { usuario = "EMP_APP", clave = aws_secretsmanager_secret.db_emp.arn, puerto = 8082 }
-    "ms-turnos"       = { usuario = "TUR_APP", clave = aws_secretsmanager_secret.db_tur.arn, puerto = 8083 }
-    "ms-asignacion"   = { usuario = "ASG_APP", clave = aws_secretsmanager_secret.db_asg.arn, puerto = 8084 }
+    "ms-organizacion" = { usuario = "ORG_APP", clave = aws_secretsmanager_secret.db_org.arn, puerto = 8081, bd = true }
+    "ms-empleados"    = { usuario = "EMP_APP", clave = aws_secretsmanager_secret.db_emp.arn, puerto = 8082, bd = true }
+    "ms-turnos"       = { usuario = "TUR_APP", clave = aws_secretsmanager_secret.db_tur.arn, puerto = 8083, bd = true }
+    "ms-asignacion"   = { usuario = "ASG_APP", clave = aws_secretsmanager_secret.db_asg.arn, puerto = 8084, bd = true }
+    "ms-reportes"     = { usuario = "", clave = "", puerto = 8085, bd = false }
   }
-  # Cada microservicio tiene su propio listener en el ALB interno (8081 a 8084).
+  # Cada microservicio tiene su propio listener en el ALB interno (8081 a 8085).
   url_interna = { for k, v in local.servicios : k => "http://${aws_lb.interno.dns_name}:${v.puerto}" }
   entorno_extra = {
     "ms-organizacion" = tomap({
@@ -27,12 +29,19 @@ locals {
       TJ_EMPLEADOS_URL    = local.url_interna["ms-empleados"]
       TJ_TURNOS_URL       = local.url_interna["ms-turnos"]
     })
+    "ms-reportes" = tomap({
+      TJ_ORGANIZACION_URL = local.url_interna["ms-organizacion"]
+      TJ_EMPLEADOS_URL    = local.url_interna["ms-empleados"]
+      TJ_TURNOS_URL       = local.url_interna["ms-turnos"]
+      TJ_ASIGNACION_URL   = local.url_interna["ms-asignacion"]
+    })
   }
   secretos_extra = {
     "ms-organizacion" = []
     "ms-empleados"    = [{ name = "TJ_ENTRA_SECRETO", valueFrom = aws_secretsmanager_secret.entra.arn }]
     "ms-turnos"       = []
     "ms-asignacion"   = []
+    "ms-reportes"     = []
   }
 }
 
@@ -195,17 +204,16 @@ resource "aws_ecs_task_definition" "servicio" {
     image        = "${aws_ecr_repository.servicio[each.key].repository_url}:${var.imagen_tag}"
     essential    = true
     portMappings = [{ containerPort = 8080, protocol = "tcp", name = "http" }]
-    environment = concat([
-      { name = "TJ_DB_USUARIO", value = each.value.usuario },
+    environment = concat(each.value.bd ? [{ name = "TJ_DB_USUARIO", value = each.value.usuario }] : [], [
       { name = "TJ_JWT_EMISOR", value = var.entra_emisor },
       { name = "TJ_JWT_AUDIENCIA", value = var.entra_audiencia },
       { name = "TJ_CORS_ORIGENES", value = "${var.url_web_publica},http://localhost:5173" },
       { name = "JAVA_TOOL_OPTIONS", value = "-Duser.timezone=America/Santiago" },
     ], [for k, v in local.entorno_extra[each.key] : { name = k, value = v }])
-    secrets = concat([
+    secrets = concat(each.value.bd ? [
       { name = "TJ_DB_URL", valueFrom = aws_secretsmanager_secret.db_url.arn },
       { name = "TJ_DB_CLAVE", valueFrom = each.value.clave },
-    ], local.secretos_extra[each.key])
+    ] : [], local.secretos_extra[each.key])
     healthCheck = {
       command     = ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health/liveness || exit 1"]
       interval    = 30

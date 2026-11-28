@@ -262,3 +262,101 @@ export interface MiTurno {
   estado: string
   cubroUnReemplazo: boolean
 }
+
+/** F10 · Reemplazos con doble aprobación. */
+export type EstadoReemplazo = 'SOLICITADO' | 'APROBACION_PARCIAL' | 'APROBADO' | 'RECHAZADO' | 'CANCELADO' | 'VENCIDO'
+export type LadoDecision = 'DESTINO' | 'ORIGEN'
+
+export interface Reemplazo {
+  id: number
+  estado: EstadoReemplazo
+  tipo: 'INTERNO' | 'ENTRE_SUCURSALES'
+  motivo: string
+  asignacionId: number
+  fecha: string
+  turno: string
+  horaInicio: string | null
+  horaFin: string | null
+  equipoId: number | null
+  sucursalId: number
+  solicitanteId: number
+  reemplazanteId: number
+  sucursalReemplazanteId: number
+  decisionDestino: 'APROBADO' | 'RECHAZADO' | null
+  destinoCoordinadorId: number | null
+  destinoDecididoEn: string | null
+  destinoComentario: string | null
+  decisionOrigen: 'APROBADO' | 'RECHAZADO' | null
+  origenCoordinadorId: number | null
+  origenDecididoEn: string | null
+  origenComentario: string | null
+  creadoEn: string
+  version: number
+  puedoDecidir: LadoDecision | null
+  puedoCancelar: boolean
+}
+
+/** Directorio mínimo de la empresa (sin RUT ni correo). */
+export interface PersonaDirectorio {
+  id: number
+  nombre: string
+  sucursalId: number
+  equipoId: number | null
+  rol: Rol
+}
+
+/** F11 · Reporte de equidad. */
+export interface FilaPersonaReporte {
+  empleadoId: number
+  nombre: string
+  sucursalId: number
+  sucursal: string
+  equipoId: number | null
+  equipo: string
+  asignados: number
+  cubiertos: number
+  reemplazosDados: number
+  reemplazosRecibidos: number
+  capacidad: number
+  cuotaEsperada: number
+  desviacion: number
+  promedioMensual: number
+  excepciones: number
+}
+
+export interface FilaSucursalReporte {
+  sucursalId: number
+  nombre: string
+  turnosPersona: number
+  personas: number
+  promedioPorPersona: number
+  promedioMensualPorPersona: number
+  desviacionMaxima: number
+  excepciones: number
+  pctExcepciones: number
+  reemplazos: number
+  reemplazosEntreSucursales: number
+  cumpleCriterio: boolean
+}
+
+export interface FilaMesReporte {
+  mes: string
+  turnosPersona: number
+  personas: number
+  promedioPorPersona: number
+  excepciones: number
+  reemplazos: number
+}
+
+export interface ReporteEquidad {
+  desde: string
+  hasta: string
+  meses: number
+  sucursalId: number | null
+  generadoEn: string
+  consolidado: Omit<FilaSucursalReporte, 'sucursalId' | 'nombre'> & { sucursales: number }
+  sucursales: FilaSucursalReporte[]
+  personas: FilaPersonaReporte[]
+  porMes: FilaMesReporte[]
+  avisos: string[]
+}

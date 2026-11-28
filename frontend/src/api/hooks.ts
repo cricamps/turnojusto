@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './cliente'
 import type {
   Calendario, CambioCalendario, ConfigTurno, ConfigTurnoForm, Empleado, EmpleadoForm, Empresa, Equipo, Feriado, MiTurno,
-  Pagina, Perfil, Propuesta, Region, Restriccion, Sucursal, SucursalForm, TipoRestriccion, Traslado,
+  Pagina, Perfil, PersonaDirectorio, Propuesta, Reemplazo, Region, ReporteEquidad, Restriccion, Sucursal, SucursalForm,
+  TipoRestriccion, Traslado,
 } from './tipos'
 
 /** Consultas y mutaciones de la API con caché de TanStack Query. */
@@ -204,4 +205,37 @@ export const useMisTurnos = (anio: number, mes: number) =>
   useQuery({
     queryKey: ['mis-turnos', anio, mes],
     queryFn: () => api<MiTurno[]>(`/api/v1/calendarios/mis-turnos?anio=${anio}&mes=${mes}`),
+  })
+
+/** Directorio mínimo de la empresa (nombre, sucursal y equipo), visible para todos los roles. */
+export const useDirectorio = () =>
+  useQuery({ queryKey: ['directorio'], queryFn: () => api<PersonaDirectorio[]>('/api/v1/empleados/directorio'), staleTime: 60_000 })
+
+/** F10 · Reemplazos con doble aprobación (ms-turnos). */
+export const useReemplazos = (bandeja: boolean) =>
+  useQuery({ queryKey: ['reemplazos', bandeja], queryFn: () => api<Reemplazo[]>(`/api/v1/reemplazos?bandeja=${bandeja}`) })
+
+const invalidarReemplazos = [['reemplazos'], ['mis-turnos'], ['calendario'], ['reporte']]
+
+export const useSolicitarReemplazo = () =>
+  useAccion((d: { asignacionId: number; reemplazanteId: number; motivo: string }) =>
+    api<Reemplazo>('/api/v1/reemplazos', { metodo: 'POST', cuerpo: d }), invalidarReemplazos)
+
+export const useDecidirReemplazo = () =>
+  useAccion(({ id, aprueba, comentario, version }: { id: number; aprueba: boolean; comentario?: string; version: number }) =>
+    api<Reemplazo>(`/api/v1/reemplazos/${id}/${aprueba ? 'aprobar' : 'rechazar'}`, {
+      metodo: 'POST', cuerpo: { comentario: comentario || null, version },
+    }), invalidarReemplazos)
+
+export const useCancelarReemplazo = () =>
+  useAccion((id: number) => api<Reemplazo>(`/api/v1/reemplazos/${id}/cancelar`, { metodo: 'POST' }), invalidarReemplazos)
+
+/** F11 · Reporte de equidad (ms-reportes). Meses en formato AAAA-MM. */
+export const rutaReporte = (desde: string, hasta: string, sucursalId: number | '') =>
+  `desde=${desde}&hasta=${hasta}${sucursalId ? `&sucursalId=${sucursalId}` : ''}`
+
+export const useReporteEquidad = (desde: string, hasta: string, sucursalId: number | '') =>
+  useQuery({
+    queryKey: ['reporte', desde, hasta, sucursalId],
+    queryFn: () => api<ReporteEquidad>(`/api/v1/reportes/equidad?${rutaReporte(desde, hasta, sucursalId)}`),
   })

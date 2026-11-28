@@ -49,7 +49,7 @@ resource "aws_security_group" "alb" {
   ingress {
     description     = "Desde API Gateway (VPC Link)"
     from_port       = 8081
-    to_port         = 8084
+    to_port         = 8085
     protocol        = "tcp"
     security_groups = [aws_security_group.vpc_link.id]
   }
@@ -57,7 +57,7 @@ resource "aws_security_group" "alb" {
   ingress {
     description = "Llamadas entre microservicios"
     from_port   = 8081
-    to_port     = 8084
+    to_port     = 8085
     protocol    = "tcp"
     cidr_blocks = [data.aws_vpc.principal.cidr_block]
   }

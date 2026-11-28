@@ -1,5 +1,6 @@
 import EventIcon from '@mui/icons-material/EventOutlined'
-import { Alert, Box, Chip, MenuItem, Paper, Skeleton, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, MenuItem, Paper, Skeleton, Stack, TextField, Typography } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { useMisTurnos } from '../api/hooks'
 import { Encabezado, Vacio } from '../componentes/Comunes'
@@ -38,7 +39,11 @@ export function MisTurnos() {
                   <Typography variant="body2" color="text.secondary">{t.turno} · {t.horaInicio}–{t.horaFin}</Typography>
                 </Box>
                 {esProximo && <Chip size="small" color="primary" label="Próximo" />}
-                {t.cubroUnReemplazo && <Chip size="small" label="Reemplazo" />}
+                {t.cubroUnReemplazo && <Chip size="small" label="Cubro un reemplazo" />}
+                {t.estado === 'REEMPLAZADO' && !t.cubroUnReemplazo && <Chip size="small" label="Lo cubre otra persona" />}
+                {t.estado === 'ASIGNADO' && !t.cubroUnReemplazo && t.fecha >= hoyIso() && (
+                  <Button size="small" component={RouterLink} to={`/reemplazos?asignacion=${t.asignacionId}`}>Pedir reemplazo</Button>
+                )}
               </Stack>
             </Paper>
           )

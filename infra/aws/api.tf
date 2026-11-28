@@ -4,10 +4,11 @@ resource "aws_apigatewayv2_api" "principal" {
   protocol_type = "HTTP"
   description   = "Puerta de entrada de TurnoJusto: valida el JWT de Entra y enruta a cada microservicio"
   cors_configuration {
-    allow_origins = [var.url_web_publica, "http://localhost:5173"]
-    allow_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
-    allow_headers = ["authorization", "content-type"]
-    max_age       = 3600
+    allow_origins  = [var.url_web_publica, "http://localhost:5173"]
+    allow_methods  = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+    allow_headers  = ["authorization", "content-type"]
+    expose_headers = ["content-disposition"]
+    max_age        = 3600
   }
 }
 
@@ -58,6 +59,9 @@ locals {
     "/api/v1/calendarios/{proxy+}" = "ms-turnos"
     "/api/v1/propuestas"           = "ms-asignacion"
     "/api/v1/propuestas/{proxy+}"  = "ms-asignacion"
+    "/api/v1/reemplazos"           = "ms-turnos"
+    "/api/v1/reemplazos/{proxy+}"  = "ms-turnos"
+    "/api/v1/reportes/{proxy+}"    = "ms-reportes"
   }
   metodos = ["GET", "POST", "PUT", "PATCH", "DELETE"]
   rutas = merge([
@@ -68,10 +72,12 @@ locals {
     "GET /empleados/actuator/health"    = { servicio = "ms-empleados", ruta = "/actuator/health" }
     "GET /turnos/actuator/health"       = { servicio = "ms-turnos", ruta = "/actuator/health" }
     "GET /asignacion/actuator/health"   = { servicio = "ms-asignacion", ruta = "/actuator/health" }
+    "GET /reportes/actuator/health"     = { servicio = "ms-reportes", ruta = "/actuator/health" }
     "GET /organizacion/v3/api-docs"     = { servicio = "ms-organizacion", ruta = "/v3/api-docs" }
     "GET /empleados/v3/api-docs"        = { servicio = "ms-empleados", ruta = "/v3/api-docs" }
     "GET /turnos/v3/api-docs"           = { servicio = "ms-turnos", ruta = "/v3/api-docs" }
     "GET /asignacion/v3/api-docs"       = { servicio = "ms-asignacion", ruta = "/v3/api-docs" }
+    "GET /reportes/v3/api-docs"         = { servicio = "ms-reportes", ruta = "/v3/api-docs" }
   }
 }
 

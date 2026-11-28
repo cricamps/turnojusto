@@ -37,7 +37,7 @@ interface Item {
 /** Sprint en que se entrega cada opción que todavía no está disponible. */
 const cuando = (sprint: string) => (sprint === 'S3' ? 'Sprint 3 (semana 7)' : 'Sprint 4 (semana 8)')
 
-/** Menú por rol. Lo que llega en el Sprint 3 se muestra deshabilitado, como «Próximamente», con un aviso del sprint. */
+/** Menú por rol. Una opción con `sprint` se muestra deshabilitada, como «Próximamente», con un aviso del sprint. */
 const secciones: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'Principal',
@@ -57,12 +57,12 @@ const secciones: { titulo: string; items: Item[] }[] = [
       { texto: 'Calendario y propuesta', ruta: '/calendario', icono: <CalendarIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR'] },
       { texto: 'Feriados', ruta: '/feriados', icono: <FlagIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR', 'EMPLEADO'] },
       { texto: 'Mi disponibilidad', ruta: '/disponibilidad', icono: <EventBusyIcon />, roles: ['EMPLEADO', 'COORDINADOR'] },
-      { texto: 'Reemplazos', ruta: '/reemplazos', icono: <SwapIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR', 'EMPLEADO'], sprint: 'S3' },
+      { texto: 'Reemplazos', ruta: '/reemplazos', icono: <SwapIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR', 'EMPLEADO'] },
     ],
   },
   {
     titulo: 'Análisis',
-    items: [{ texto: 'Reportes', ruta: '/reportes', icono: <BarChartIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR'], sprint: 'S3' }],
+    items: [{ texto: 'Reportes', ruta: '/reportes', icono: <BarChartIcon />, roles: ['ADMINISTRADOR', 'COORDINADOR'] }],
   },
 ]
 

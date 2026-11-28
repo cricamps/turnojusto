@@ -14,6 +14,8 @@ import { Feriados } from './paginas/Feriados'
 import { Login } from './paginas/Login'
 import { MiDisponibilidad } from './paginas/MiDisponibilidad'
 import { MisTurnos } from './paginas/MisTurnos'
+import { Reemplazos } from './paginas/Reemplazos'
+import { Reportes } from './paginas/Reportes'
 import { Turnos } from './paginas/Turnos'
 import { SinAcceso } from './paginas/SinAcceso'
 
@@ -43,6 +45,8 @@ function AppAutenticada() {
         <Route path="feriados" element={<Feriados perfil={perfil} />} />
         <Route path="mis-turnos" element={<MisTurnos />} />
         <Route path="disponibilidad" element={<MiDisponibilidad perfil={perfil} />} />
+        <Route path="reemplazos" element={<Reemplazos perfil={perfil} />} />
+        {!esEmpleado && <Route path="reportes" element={<Reportes perfil={perfil} />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
