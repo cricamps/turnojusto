@@ -1,5 +1,8 @@
-# Despliegue continuo de fn-notificaciones (Azure Functions, Java 21): cada push a main que cambia la
-# función la compila, ejecuta sus pruebas y la publica en la Function App de QA.
+# Integración y despliegue de fn-notificaciones (Azure Functions, Java 21, plan Flex Consumption).
+# Cada push a main que cambia la función la compila, ejecuta sus pruebas y guarda el paquete como
+# artefacto. Si existe el secreto AZURE_CREDENTIALS (principal de servicio con rol Contributor sobre
+# rg-turnojusto-qa), además lo publica. Sin ese secreto, la publicación se hace desde Azure Cloud Shell
+# con infra/azure/desplegar_funcion.sh (las cuentas de estudiante no siempre permiten crear principales).
 name: Despliegue fn-notificaciones
 
 on:
@@ -30,18 +33,28 @@ jobs:
       - name: Compilar, probar y empaquetar la función
         run: mvn -B verify -Dazure.functions.allow.telemetry=false
 
-      - name: Comprobar la configuración
+      - name: Paquete de la función
+        uses: actions/upload-artifact@v4
+        with:
+          name: fn-notificaciones
+          path: services/fn-notificaciones/target/azure-functions/turnojusto-qa-notificaciones/
+
+      - name: Comprobar credenciales de Azure
         id: cfg
         env:
-          PERFIL: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
-          APP: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
+          CREDENCIALES: ${{ secrets.AZURE_CREDENTIALS }}
         run: |
-          if [ -z "$PERFIL" ] || [ -z "$APP" ]; then
-            echo "::warning::Faltan AZURE_FUNCTIONAPP_PUBLISH_PROFILE (secreto) o AZURE_FUNCTIONAPP_NAME (variable). Se omite el despliegue."
+          if [ -z "$CREDENCIALES" ] || [ -z "${{ vars.AZURE_FUNCTIONAPP_NAME }}" ]; then
+            echo "::notice::Sin AZURE_CREDENTIALS: publicar desde Cloud Shell con infra/azure/desplegar_funcion.sh"
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - uses: azure/login@v2
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Publicar en Azure Functions
         if: steps.cfg.outputs.ok == 'true'
@@ -49,7 +62,6 @@ jobs:
         with:
           app-name: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
           package: services/fn-notificaciones/target/azure-functions/turnojusto-qa-notificaciones
-          publish-profile: ${{ secrets.AZURE_FUNCTIONAPP_PUBLISH_PROFILE }}
 
       - name: Resumen
         if: always()

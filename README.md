@@ -132,7 +132,7 @@ El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|emplea
 |---|---|---|
 | `CI` | En cada push y pull request | Corre `mvn verify` en cada microservicio (pruebas JUnit 5 + Mockito y cobertura JaCoCo), luego Vitest y el build del frontend, y al final `terraform validate`. |
 | `Despliegue QA` | En cada push a `main`, o de forma manual | Aplica Terraform, construye y publica las imágenes en ECR con el SHA del commit, actualiza ECS y publica la SPA en la rama `web`, que el cPanel de turnojusto.xkcx.cl descarga cada 5 minutos. |
-| `Despliegue fn-notificaciones` | En cada push a `main` que cambia la función | Compila y prueba la función y la publica en la Function App de Azure con su perfil de publicación. |
+| `Despliegue fn-notificaciones` | En cada push a `main` que cambia la función | Compila y prueba la función, guarda el paquete y, con `AZURE_CREDENTIALS`, la publica en la Function App (Flex Consumption). |
 | `Regresión QA` | Al terminar *Despliegue QA* y los días hábiles | Corre la colección Newman de permisos y salud contra QA y el escaneo pasivo de OWASP ZAP. |
 
 ### Configuración del repositorio (Settings → Secrets and variables → Actions)
@@ -143,7 +143,7 @@ El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|emplea
 | Secreto | `TJ_DB_CLAVE_ORG` / `TJ_DB_CLAVE_EMP` / `TJ_DB_CLAVE_TUR` / `TJ_DB_CLAVE_ASG` | Contraseñas de `ORG_APP`, `EMP_APP`, `TUR_APP` y `ASG_APP` en Oracle. |
 | Secreto | `ENTRA_SECRETO` | Secreto de cliente de la app TurnoJusto en Entra (Microsoft Graph). |
 | Secreto | `TJ_SERVICEBUS_CONEXION` | Conexión de Service Bus de la política `turnojusto-servicios` (la deja `infra/azure/crear_recursos.sh`). |
-| Secreto | `AZURE_FUNCTIONAPP_PUBLISH_PROFILE` | Perfil de publicación de la Function App (lo deja el mismo script). |
+| Secreto (opcional) | `AZURE_CREDENTIALS` | Principal de servicio con rol Contributor sobre `rg-turnojusto-qa`. Sin él, la función se publica desde Cloud Shell con `infra/azure/desplegar_funcion.sh`. |
 | Variable | `AZURE_FUNCTIONAPP_NAME` | Nombre de la Function App de QA. |
 | Secreto y variable | `QA_CLAVE_EMPLEADO`, `QA_CLAVE_COORDINADOR`, `QA_USUARIO_EMPLEADO`, `QA_USUARIO_COORDINADOR` | Cuentas demo para la colección Newman (opcional). |
 | Variable | `TJ_DB_URL` | URL JDBC TLS de la Autonomous Database. |

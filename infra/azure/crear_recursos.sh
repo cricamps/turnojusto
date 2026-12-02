@@ -7,7 +7,7 @@
 #   - la suscripción ms-turnos (con filtro) para liberar turnos en traslados y desactivaciones;
 #   - dos políticas de acceso: turnojusto-servicios (Send y Listen, para ms-turnos y ms-empleados en AWS)
 #     y fn-notificaciones-escucha (solo Listen, para la función);
-#   - la cuenta de almacenamiento y la Function App fn-notificaciones (Linux, Java 21, plan de consumo);
+#   - la cuenta de almacenamiento y la Function App fn-notificaciones (Flex Consumption, Linux, Java 21);
 #   - Azure Communication Services Email con el dominio administrado por Azure.
 #
 # Uso (Azure Cloud Shell, Bash):
@@ -72,18 +72,13 @@ az storage account show -g "$GRUPO" -n "$ALMACEN" -o none 2>/dev/null || \
   az storage account create -g "$GRUPO" -n "$ALMACEN" -l "$UBICACION" --sku Standard_LRS --kind StorageV2 \
     --min-tls-version TLS1_2 --allow-blob-public-access false -o none
 
-paso "Function App ${FUNCION} (Linux, Java 21)"
+paso "Function App ${FUNCION} (Flex Consumption, Linux, Java 21)"
+# Flex Consumption es el plan serverless recomendado (el consumo clásico en Linux termina en 2028).
 if ! az functionapp show -g "$GRUPO" -n "$FUNCION" -o none 2>/dev/null; then
   az functionapp create -g "$GRUPO" -n "$FUNCION" --storage-account "$ALMACEN" \
-    --consumption-plan-location "$UBICACION" --os-type Linux --runtime java --runtime-version 21 \
-    --functions-version 4 --disable-app-insights false -o none \
-  || az functionapp create -g "$GRUPO" -n "$FUNCION" --storage-account "$ALMACEN" \
     --flexconsumption-location "$UBICACION" --runtime java --runtime-version 21 -o none
 fi
 az functionapp update -g "$GRUPO" -n "$FUNCION" --set httpsOnly=true -o none
-# Permite el perfil de publicación para el despliegue desde GitHub Actions.
-az resource update -g "$GRUPO" --namespace Microsoft.Web --resource-type basicPublishingCredentialsPolicies \
-  --parent "sites/${FUNCION}" -n scm --set properties.allow=true -o none
 
 paso "Communication Services Email (dominio administrado por Azure)"
 az communication email show -g "$GRUPO" -n "$CORREO_SVC" -o none 2>/dev/null || \
@@ -111,9 +106,6 @@ umask 077
   echo
   echo "## TJ_SERVICEBUS_CONEXION (ms-turnos y ms-empleados: publicar y escuchar)"
   echo "${ENVIO}"
-  echo
-  echo "## AZURE_FUNCTIONAPP_PUBLISH_PROFILE (despliegue de fn-notificaciones)"
-  az functionapp deployment list-publishing-profiles -g "$GRUPO" -n "$FUNCION" --xml
 } > "$SECRETOS"
 
 paso "Listo"
@@ -125,6 +117,6 @@ Remitente         : ${REMITENTE}
 Redirección QA    : ${TJ_CORREO_REDIRIGIR_A:-(sin redirección)}
 
 Los valores para GitHub quedaron en ${SECRETOS} (solo los puede leer tu usuario).
-Ábrelo con:  cat ${SECRETOS}
-Variable de GitHub AZURE_FUNCTIONAPP_NAME = ${FUNCION}
+Ábrelo con:  cat ${SECRETOS}   (Cloud Shell es efímero: copia el valor antes de cerrar la sesión)
+Para publicar la función:  bash desplegar_funcion.sh   (o el workflow de GitHub con AZURE_CREDENTIALS)
 RES
