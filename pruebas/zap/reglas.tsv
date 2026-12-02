@@ -1,0 +1,6 @@
+# Reglas de ZAP para TurnoJusto (id	acción	motivo). FAIL hace fallar el escaneo si aparece.
+10020	FAIL	(Anti-clickjacking: la SPA debe enviar X-Frame-Options o CSP frame-ancestors)
+10021	FAIL	(X-Content-Type-Options: nosniff)
+10035	WARN	(Strict-Transport-Security: lo define el hosting cPanel)
+10038	WARN	(Content-Security-Policy: pendiente afinar para MSAL y MUI en S8)
+10096	IGNORE	(Marcas de tiempo en los bundles de Vite: no son datos sensibles)

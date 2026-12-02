@@ -1,0 +1,77 @@
+# Regresión contra el ambiente QA (Sprint 3): después de cada despliegue ejecuta la colección Newman
+# de permisos y salud (CP-01, CP-02, CP-03 y CP-13) y el escaneo pasivo de OWASP ZAP sobre la SPA y la API.
+name: Regresión QA
+
+on:
+  workflow_run:
+    workflows: ["Despliegue QA"]
+    types: [completed]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 11 * * 1-5"   # días hábiles, 08:17 en Chile
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  API: ${{ vars.QA_API_URL || 'https://xqreqimyij.execute-api.us-east-1.amazonaws.com' }}
+  WEB: ${{ vars.QA_WEB_URL || 'https://turnojusto.xkcx.cl' }}
+
+jobs:
+  newman:
+    name: Newman · permisos y salud
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm i -g newman newman-reporter-htmlextra
+      - name: Ejecutar la colección contra QA
+        env:
+          USUARIO_EMPLEADO: ${{ vars.QA_USUARIO_EMPLEADO }}
+          CLAVE_EMPLEADO: ${{ secrets.QA_CLAVE_EMPLEADO }}
+          USUARIO_COORDINADOR: ${{ vars.QA_USUARIO_COORDINADOR }}
+          CLAVE_COORDINADOR: ${{ secrets.QA_CLAVE_COORDINADOR }}
+        run: |
+          # Sin las credenciales de las cuentas demo, las carpetas por rol se omiten y corre el resto.
+          newman run pruebas/newman/TurnoJusto_permisos_QA.postman_collection.json \
+            -e pruebas/newman/QA.postman_environment.json \
+            --env-var "api=${API}" \
+            --env-var "tenant=${{ vars.ENTRA_TENANT_ID }}" \
+            --env-var "client_id=${{ vars.ENTRA_CLIENT_ID }}" \
+            --env-var "scope=${{ vars.ENTRA_SCOPE }}" \
+            --env-var "usuario_empleado=${USUARIO_EMPLEADO}" --env-var "clave_empleado=${CLAVE_EMPLEADO}" \
+            --env-var "usuario_coordinador=${USUARIO_COORDINADOR}" --env-var "clave_coordinador=${CLAVE_COORDINADOR}" \
+            -r cli,htmlextra,junit --reporter-htmlextra-export resultados/newman.html --reporter-junit-export resultados/newman.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman-qa
+          path: resultados/
+
+  zap:
+    name: OWASP ZAP · escaneo pasivo
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZAP baseline sobre la SPA
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ env.WEB }}
+          rules_file_name: pruebas/zap/reglas.tsv
+          cmd_options: "-a -j"
+          fail_action: false
+          allow_issue_writing: false
+          artifact_name: zap-spa
+      - name: ZAP baseline sobre la API
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ env.API }}/organizacion/actuator/health
+          rules_file_name: pruebas/zap/reglas.tsv
+          fail_action: false
+          allow_issue_writing: false
+          artifact_name: zap-api
