@@ -92,7 +92,7 @@ class EquipoControllerTest {
     }
 
     @Test
-    @DisplayName("CP-32: un equipo sin nombre responde 400")
+    @DisplayName("Un equipo sin nombre responde 400 (validación del formulario)")
     void sinNombre() throws Exception {
         comoRol(Rol.ADMINISTRADOR);
         mvc.perform(post("/api/v1/equipos").with(jwt()).contentType(MediaType.APPLICATION_JSON)

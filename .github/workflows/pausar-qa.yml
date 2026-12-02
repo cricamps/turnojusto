@@ -1,0 +1,43 @@
+# Operación de QA en AWS Academy: los créditos del Learner Lab son limitados, así que los 5
+# microservicios se bajan a 0 contenedores cuando nadie revisa el sistema y se vuelven a subir antes
+# de una revisión (unos 3 minutos). La infraestructura (ALB, API Gateway, ECR, Secrets Manager) no se toca.
+name: Pausar o reanudar QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "pausar (0 contenedores) o reanudar (1 por servicio)"
+        type: choice
+        options: [pausar, reanudar]
+        default: pausar
+
+jobs:
+  escalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Credenciales del Learner Lab
+        env:
+          CREDENCIALES: ${{ secrets.AWS_CREDENCIALES }}
+        run: |
+          printf '%s\n' "$CREDENCIALES" | tr -d '\r' > /tmp/cred.ini
+          for k in aws_access_key_id aws_secret_access_key aws_session_token; do
+            v=$(sed -n "s/^[[:space:]]*$k[[:space:]]*=[[:space:]]*//p" /tmp/cred.ini | head -1)
+            echo "::add-mask::$v"
+            echo "$(echo $k | tr a-z A-Z)=$v" >> "$GITHUB_ENV"
+          done
+          rm /tmp/cred.ini
+      - name: Escalar los microservicios
+        env:
+          AWS_REGION: us-east-1
+        run: |
+          N=$([ "${{ inputs.accion }}" = "pausar" ] && echo 0 || echo 1)
+          CLUSTER=$(aws ecs list-clusters --query "clusterArns[?contains(@, 'turnojusto')]|[0]" --output text)
+          for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
+            aws ecs update-service --cluster "$CLUSTER" --service "$s" --desired-count "$N" --query 'service.[serviceName,desiredCount]' --output text
+          done
+          if [ "$N" = "1" ]; then
+            aws ecs wait services-stable --cluster "$CLUSTER" --services ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes || true
+          fi
+          echo "## QA ${{ inputs.accion }}: ${N} contenedor(es) por microservicio" >> "$GITHUB_STEP_SUMMARY"

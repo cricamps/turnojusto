@@ -6,7 +6,7 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 
 > **Sistema en línea:** https://turnojusto.xkcx.cl · **API:** Amazon API Gateway (ver la salida del workflow *Despliegue QA*)
 >
-> **Estado: Sprint 2 (semana 6) · versión `v0.2.0-sprint2`.** Hay cinco microservicios desplegados de forma independiente y el frontend está publicado; reemplazos (F10) y reportes (F11) se adelantaron del Sprint 3 en `v0.3.0`. El detalle está en [docs/AVANCE_SPRINT2.md](docs/AVANCE_SPRINT2.md) (Sprint 1: [docs/AVANCE_SPRINT1.md](docs/AVANCE_SPRINT1.md)). Los documentos de la Experiencia 1 actualizados están en [docs/experiencia1](docs/experiencia1/README.md).
+> **Estado: Sprint 3 (semana 7) · versión `v0.4.0`.** Las 11 funcionalidades están desplegadas: cinco microservicios en AWS ECS Fargate, la función `fn-notificaciones` en Azure Functions con Azure Service Bus, y el frontend en turnojusto.xkcx.cl. El detalle está en [docs/AVANCE_SPRINT3.md](docs/AVANCE_SPRINT3.md) (sprints anteriores: [1](docs/AVANCE_SPRINT1.md) y [2](docs/AVANCE_SPRINT2.md)). La gestión del proyecto (cambios, alcance, cronograma y calidad) está en [docs/gestion](docs/gestion/README.md) y los documentos de la Experiencia 1 actualizados en [docs/experiencia1](docs/experiencia1/README.md).
 
 ---
 
@@ -16,6 +16,8 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
                      ┌────────────────────────── Microsoft Azure ─────────────────────────┐
                      │  Microsoft Entra (IDaaS): login OIDC + PKCE, MFA, tokens JWT v2    │
                      │  Microsoft Graph: invitación automática de las cuentas nuevas      │
+                     │  Service Bus: tópicos eventos-turnos y eventos-empleados  ◄── outbox│
+                     │  Functions: fn-notificaciones ──► Communication Services Email     │
                      └──────────────▲───────────────────────────────▲────────────────────┘
                                     │ token                         │ invitación
 ┌──────────────────────────── Amazon Web Services ──────────────────┼───────────────────────┐
@@ -45,7 +47,10 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 | API Gateway | Un solo punto de entrada valida el JWT (emisor, audiencia y vigencia) antes de enrutar. |
 | Descubrimiento de servicios | Un ALB interno tiene un listener por microservicio (8081 a 8085). API Gateway llega a él por el VPC Link y los servicios se llaman entre sí por su DNS interno. Reemplaza a AWS Cloud Map, que el Learner Lab bloquea. |
 | Token relay | Un servicio reenvía el token del usuario al llamar a otro, para que cada uno aplique sus propias reglas. |
-| Outbox | Los eventos (`EmpleadoTrasladado`, `TurnoPublicado`, etc.) se guardan en la misma transacción que el cambio. |
+| Outbox + mensajería | Los eventos (`EmpleadoTrasladado`, `TurnoPublicado`, `ReemplazoAprobado`, etc.) se guardan en la misma transacción que el cambio y un publicador los envía a Azure Service Bus (tópicos `eventos-turnos` y `eventos-empleados`) con el id del evento como `MessageId` (detección de duplicados). |
+| Consumo idempotente | `fn-notificaciones` registra cada evento procesado en Azure Table Storage y descarta las copias (CP-16); ms-turnos libera turnos con una operación que no cambia nada si se repite. |
+| Event-carried state transfer | Cada evento lleva sus destinatarios (nombre, correo y motivo), así la función no consulta a otros servicios. |
+| Serverless (FaaS) | `fn-notificaciones` es una Azure Function en Java 21 con disparador de Service Bus: escala a cero y solo cobra por ejecución. |
 | Resiliencia | Las llamadas internas usan timeouts (3 s y 10 s) y un reintento en las lecturas; si un servicio no responde se informa un 503 claro. |
 | Multiempresa | Cada consulta se filtra por `EMPRESA_ID`. El Coordinador solo ve su sucursal y el Empleado solo su propia ficha. |
 | IDaaS | Entra autentica a la persona. Su ficha, su rol y su empresa se guardan en Oracle (`EMP.EMPLEADO`). |
@@ -59,11 +64,14 @@ turnojusto/
 │   ├── ms-empleados/      Java 21 · Spring Boot 4 · fichas, traslados, disponibilidad y contexto (F1, F3, F7)
 │   ├── ms-turnos/         Java 21 · Spring Boot 4 · turnos, calendarios, historial y reemplazos (F5, F9, F10)
 │   ├── ms-asignacion/     Java 21 · Spring Boot 4 · algoritmo de asignación equitativa (F8)
-│   └── ms-reportes/       Java 21 · Spring Boot 4 · Apache POI · reportes de equidad y Excel (F11)
+│   ├── ms-reportes/       Java 21 · Spring Boot 4 · Apache POI · reportes de equidad y Excel (F11)
+│   └── fn-notificaciones/ Java 21 · Azure Functions · Service Bus · Communication Services Email (F11)
 ├── frontend/              React 19 · TypeScript · Vite · MUI · TanStack Query · MSAL (pantallas por rol)
 ├── db/                    Migraciones Flyway por esquema (V1 de la semana 4 + mejoras v2 + semilla QA)
 ├── infra/aws/             Terraform: ECR, ECS Fargate, ALB interno, API Gateway, VPC Link y Secrets Manager
-├── docs/                  Avance de cada sprint, cambios del modelo, mockups y documentos de la Experiencia 1 (v4)
+├── infra/azure/           crear_recursos.sh: Service Bus, Function App y Communication Services Email (idempotente)
+├── pruebas/               Colección Newman de permisos contra QA y reglas de OWASP ZAP
+├── docs/                  Avance de cada sprint, gestión del Sprint 3, mockups y documentos de la Experiencia 1 (v5)
 └── .github/workflows/     CI (build, pruebas y cobertura) y despliegue continuo a QA
 ```
 
@@ -81,9 +89,9 @@ Cada carpeta `services/*` es un proyecto independiente, con su propio `pom.xml` 
 | F6 | Feriados nacionales y regionales de Chile y días especiales por sucursal | Implementada (Sprint 2) |
 | F7 | Disponibilidad: no puede, vacaciones, licencias y permisos | Implementada (Sprint 2) |
 | F8 | Generación automática equitativa, edición antes de publicar, versiones e historial | Implementada (Sprint 2) |
-| F9 | Mis turnos | Vista web (Sprint 2); versión para celular en el Sprint 3 |
-| F10 | Reemplazos con doble aprobación | Adelantado: en QA desde `v0.3.0` |
-| F11 | Reportes y exportación a Excel | Adelantado: en QA desde `v0.3.0` (las notificaciones por correo siguen en el Sprint 3) |
+| F9 | Mis turnos, pensada para el celular (360 px) | Implementada (Sprint 3) |
+| F10 | Reemplazos con doble aprobación; liberación y reasignación de turnos en traslados y desactivaciones | Implementada (Sprint 3) |
+| F11 | Avisos por correo, reportes de equidad y exportación a Excel | Implementada (Sprint 3) |
 
 ## API
 
@@ -99,9 +107,10 @@ Cada carpeta `services/*` es un proyecto independiente, con su propio `pom.xml` 
 | | `/api/v1/empleados/{id}/disponibilidad` | `GET`, `POST`, `DELETE /{restriccionId}` |
 | | `/api/v1/empleados/disponibilidad?equipoId&desde&hasta` | `GET` (restricciones de un equipo) |
 | | `/api/v1/empleados/directorio` | `GET` (nombre, sucursal y equipo de las personas activas; todos los roles) |
+| | `/api/v1/empleados/contactos` | `POST` (correo de las personas de un evento y de los coordinadores de sus sucursales; lo usa ms-turnos) |
 | ms-organizacion | `/api/v1/feriados?sucursalId&desde&hasta` | `GET`, `POST` (día especial), `DELETE /{id}` |
 | ms-turnos | `/api/v1/turnos/config` | `GET`, `POST`, `PUT /{id}`, `POST /{id}/finalizar`, `/{id}/activar` y `/{id}/desactivar` |
-| | `/api/v1/calendarios` | `GET ?equipoId&anio&mes`, `POST` (publicar), `GET /historial`, `GET /mis-turnos`, `GET /publicados?desde&hasta` |
+| | `/api/v1/calendarios` | `GET ?equipoId&anio&mes`, `POST` (publicar), `GET /historial`, `GET /mis-turnos`, `GET /publicados?desde&hasta`, `POST /asignaciones/{id}/reasignar` |
 | | `/api/v1/reemplazos` | `POST` (pedir), `GET ?bandeja`, `GET /{id}`, `POST /{id}/aprobar`, `/{id}/rechazar` y `/{id}/cancelar`, `GET /aprobados?desde&hasta` |
 | ms-reportes | `/api/v1/reportes/equidad` | `GET ?desde&hasta&sucursalId` (JSON) y `GET /excel` (.xlsx) |
 | ms-asignacion | `/api/v1/propuestas` | `POST` (generar), `GET ?equipoId&anio&mes`, `GET /{id}`, `PUT /{id}/detalles/{detalleId}`, `POST /{id}/publicar`, `POST /{id}/descartar` |
@@ -123,6 +132,8 @@ El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|emplea
 |---|---|---|
 | `CI` | En cada push y pull request | Corre `mvn verify` en cada microservicio (pruebas JUnit 5 + Mockito y cobertura JaCoCo), luego Vitest y el build del frontend, y al final `terraform validate`. |
 | `Despliegue QA` | En cada push a `main`, o de forma manual | Aplica Terraform, construye y publica las imágenes en ECR con el SHA del commit, actualiza ECS y publica la SPA en la rama `web`, que el cPanel de turnojusto.xkcx.cl descarga cada 5 minutos. |
+| `Despliegue fn-notificaciones` | En cada push a `main` que cambia la función | Compila y prueba la función y la publica en la Function App de Azure con su perfil de publicación. |
+| `Regresión QA` | Al terminar *Despliegue QA* y los días hábiles | Corre la colección Newman de permisos y salud contra QA y el escaneo pasivo de OWASP ZAP. |
 
 ### Configuración del repositorio (Settings → Secrets and variables → Actions)
 
@@ -131,6 +142,10 @@ El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|emplea
 | Secreto | `AWS_CREDENCIALES` | Bloque `[default]` de *AWS Details → AWS CLI* del Learner Lab. Hay que renovarlo en cada sesión del lab. |
 | Secreto | `TJ_DB_CLAVE_ORG` / `TJ_DB_CLAVE_EMP` / `TJ_DB_CLAVE_TUR` / `TJ_DB_CLAVE_ASG` | Contraseñas de `ORG_APP`, `EMP_APP`, `TUR_APP` y `ASG_APP` en Oracle. |
 | Secreto | `ENTRA_SECRETO` | Secreto de cliente de la app TurnoJusto en Entra (Microsoft Graph). |
+| Secreto | `TJ_SERVICEBUS_CONEXION` | Conexión de Service Bus de la política `turnojusto-servicios` (la deja `infra/azure/crear_recursos.sh`). |
+| Secreto | `AZURE_FUNCTIONAPP_PUBLISH_PROFILE` | Perfil de publicación de la Function App (lo deja el mismo script). |
+| Variable | `AZURE_FUNCTIONAPP_NAME` | Nombre de la Function App de QA. |
+| Secreto y variable | `QA_CLAVE_EMPLEADO`, `QA_CLAVE_COORDINADOR`, `QA_USUARIO_EMPLEADO`, `QA_USUARIO_COORDINADOR` | Cuentas demo para la colección Newman (opcional). |
 | Variable | `TJ_DB_URL` | URL JDBC TLS de la Autonomous Database. |
 | Variable | `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_SCOPE` | Datos del registro de la app en Entra. |
 
