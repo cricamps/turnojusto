@@ -18,4 +18,10 @@ RewriteRule ^ index.html [L]
   </FilesMatch>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # D-07 (ZAP 10020, clickjacking): la SPA solo se puede enmarcar a sí misma. SAMEORIGIN y no DENY
+  # porque MSAL renueva el token en un iframe oculto que carga la propia URL de redirección.
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  # ZAP 10063: la aplicación no usa cámara, micrófono, ubicación ni pagos.
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 </IfModule>
