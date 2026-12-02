@@ -26,3 +26,6 @@ wallet/
 *.jks
 .env
 services/fn-notificaciones/local.settings.json
+
+# Paquetes de git para traspasar commits
+*.bundle
