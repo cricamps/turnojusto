@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        servicio: [ms-organizacion, ms-empleados, ms-turnos, ms-asignacion, ms-reportes]
+        servicio: [ms-organizacion, ms-empleados, ms-turnos, ms-asignacion, ms-reportes, fn-notificaciones]
     defaults:
       run:
         working-directory: services/${{ matrix.servicio }}
@@ -25,7 +25,7 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Compilar y ejecutar pruebas unitarias
-        run: mvn -B verify
+        run: mvn -B verify -Dazure.functions.allow.telemetry=false
       - name: Resumen de pruebas y cobertura
         if: always()
         run: |
@@ -61,6 +61,15 @@ jobs:
       - run: npm ci
       - name: Pruebas unitarias (Vitest)
         run: npm test
+      - name: Navegador para las pruebas de interfaz
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas de interfaz en celular de 360 px (Playwright, CP-11)
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-frontend
+          path: frontend/e2e/resultados/
       - name: Compilación de producción
         run: npm run build
         env:

@@ -88,6 +88,7 @@ jobs:
             echo "TF_VAR_db_clave_emp=${{ secrets.TJ_DB_CLAVE_EMP }}"
             echo "TF_VAR_db_clave_tur=${{ secrets.TJ_DB_CLAVE_TUR }}"
             echo "TF_VAR_db_clave_asg=${{ secrets.TJ_DB_CLAVE_ASG }}"
+            echo "TF_VAR_servicebus_conexion=${{ secrets.TJ_SERVICEBUS_CONEXION }}"
             echo "TF_VAR_imagen_tag=${GITHUB_SHA::12}"
           } >> "$GITHUB_ENV"
 

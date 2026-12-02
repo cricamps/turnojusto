@@ -8,12 +8,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Publica los eventos pendientes del outbox cada 10 segundos.
+ * Publica los eventos pendientes del outbox cada 10 segundos (patrón transactional outbox).
  *
- * <p>Sprints 1 y 2: los eventos quedan registrados en el log del contenedor (CloudWatch) y
- * marcados como publicados. En el Sprint 3, junto con sus consumidores (ms-reportes y
- * fn-notificaciones), este componente los envía al tópico {@code eventos-turnos} de Azure
- * Service Bus; el contrato del evento y la transacción no cambian.</p>
+ * <p>Desde el Sprint 3 los entrega al tópico {@code eventos-turnos} de Azure Service Bus, donde
+ * los consume fn-notificaciones (Azure Functions). Si el envío falla, el evento sigue pendiente y se
+ * reintenta en la siguiente pasada; al quinto fallo queda en estado ERROR para revisarlo.</p>
  */
 @Component
 @ConditionalOnProperty(name = "tj.outbox.publicar", havingValue = "true", matchIfMissing = true)
@@ -22,9 +21,11 @@ public class PublicadorOutbox {
     private static final Logger LOG = LoggerFactory.getLogger(PublicadorOutbox.class);
 
     private final OutboxRepository repositorio;
+    private final CanalEventos canal;
 
-    public PublicadorOutbox(OutboxRepository repositorio) {
+    public PublicadorOutbox(OutboxRepository repositorio, CanalEventos canal) {
         this.repositorio = repositorio;
+        this.canal = canal;
     }
 
     @Scheduled(fixedDelayString = "${tj.outbox.intervalo-ms:10000}")
@@ -32,11 +33,13 @@ public class PublicadorOutbox {
     public void publicarPendientes() {
         for (OutboxEvento evento : repositorio.findTop20ByEstadoOrderByCreadoEnAsc("PENDIENTE")) {
             try {
-                LOG.info("Evento {} publicado: {} {}", evento.getTipoEvento(), evento.getId(), evento.getCarga());
+                canal.enviar(evento);
                 evento.marcarPublicado();
+                LOG.info("Evento {} {} publicado en {}", evento.getTipoEvento(), evento.getId(), canal.destino());
             } catch (RuntimeException e) {
-                LOG.warn("No se pudo publicar el evento {}", evento.getId(), e);
                 evento.registrarFallo();
+                LOG.warn("No se pudo publicar el evento {} en {} (intento {}): {}", evento.getId(), canal.destino(),
+                        evento.getIntentos(), e.getMessage());
             }
         }
     }

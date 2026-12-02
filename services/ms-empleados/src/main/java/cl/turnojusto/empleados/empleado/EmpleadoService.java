@@ -5,6 +5,8 @@ import cl.turnojusto.empleados.comun.Pagina;
 import cl.turnojusto.empleados.comun.RecursoNoEncontradoException;
 import cl.turnojusto.empleados.comun.ReglaNegocioException;
 import cl.turnojusto.empleados.comun.Rut;
+import cl.turnojusto.empleados.empleado.dto.ContactoResponse;
+import cl.turnojusto.empleados.empleado.dto.ContactosRequest;
 import cl.turnojusto.empleados.empleado.dto.DesactivacionRequest;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoRequest;
 import cl.turnojusto.empleados.empleado.dto.DirectorioResponse;
@@ -14,13 +16,17 @@ import cl.turnojusto.empleados.empleado.dto.TrasladoRequest;
 import cl.turnojusto.empleados.empleado.dto.TrasladoResponse;
 import cl.turnojusto.empleados.integracion.ProveedorIdentidad;
 import cl.turnojusto.empleados.integracion.ValidadorUbicacion;
+import cl.turnojusto.empleados.integracion.ValidadorUbicacion.Ubicacion;
 import cl.turnojusto.empleados.outbox.RegistroEventos;
 import cl.turnojusto.empleados.seguridad.ContextoUsuario;
 import cl.turnojusto.empleados.seguridad.Rol;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -85,6 +91,22 @@ public class EmpleadoService {
                 .map(DirectorioResponse::de).toList();
     }
 
+    /**
+     * Contactos para los avisos por correo (F11): las personas activas indicadas y los
+     * coordinadores activos de las sucursales indicadas, siempre de la empresa del usuario.
+     */
+    @Transactional(readOnly = true)
+    public List<ContactoResponse> contactos(ContextoUsuario ctx, ContactosRequest req) {
+        Set<Long> ids = req.ids() == null ? Set.of() : new HashSet<>(req.ids());
+        Set<Long> sucursales = req.coordinadoresDeSucursales() == null ? Set.of()
+                : new HashSet<>(req.coordinadoresDeSucursales());
+        return empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(ctx.empresaId(), EstadoEmpleado.ACTIVO)
+                .stream()
+                .filter(e -> ids.contains(e.getId())
+                        || (e.getRol() == Rol.COORDINADOR && sucursales.contains(e.getSucursalId())))
+                .map(ContactoResponse::de).toList();
+    }
+
     @Transactional(readOnly = true)
     public EmpleadoResponse obtener(ContextoUsuario ctx, Long id) {
         return EmpleadoResponse.de(cargarVisible(ctx, id));
@@ -141,7 +163,7 @@ public class EmpleadoService {
     @Transactional
     public EmpleadoResponse trasladar(ContextoUsuario ctx, Long id, TrasladoRequest req) {
         Empleado e = cargar(ctx, id);
-        ubicacion.validar(req.sucursalDestinoId(), req.equipoDestinoId());
+        Ubicacion destino = ubicacion.validar(req.sucursalDestinoId(), req.equipoDestinoId());
         Traslado t = new Traslado(e, req.sucursalDestinoId(), req.equipoDestinoId(), req.fechaEfectiva(),
                 vacioANull(req.motivo()));
         t.auditar(ctx.oid());
@@ -153,6 +175,12 @@ public class EmpleadoService {
         datos.put("sucursalOrigenId", t.getSucursalOrigenId());
         datos.put("equipoOrigenId", t.getEquipoOrigenId());
         datos.put("fechaEfectiva", req.fechaEfectiva().toString());
+        datos.put("nombre", guardado.getNombres() + " " + guardado.getApellidos());
+        if (destino != null) {
+            datos.put("sucursalDestino", destino.sucursal());
+            datos.put("equipoDestino", destino.equipo());
+        }
+        datos.put("destinatarios", destinatariosTraslado(ctx, guardado, t.getSucursalOrigenId()));
         eventos.registrar(ctx.empresaId(), "EmpleadoTrasladado", guardado.getId(), datos);
         return EmpleadoResponse.de(guardado);
     }
@@ -168,6 +196,8 @@ public class EmpleadoService {
         Empleado guardado = empleados.save(e);
         Map<String, Object> datos = datosEvento(guardado);
         datos.put("fechaDesactivacion", req.fecha().toString());
+        datos.put("nombre", guardado.getNombres() + " " + guardado.getApellidos());
+        datos.put("destinatarios", coordinadoresDe(ctx, guardado));
         eventos.registrar(ctx.empresaId(), "EmpleadoDesactivado", guardado.getId(), datos);
         return EmpleadoResponse.de(guardado);
     }
@@ -213,6 +243,46 @@ public class EmpleadoService {
             throw new RecursoNoEncontradoException("El empleado no existe");
         }
         return e;
+    }
+
+    /**
+     * A quién avisar de un traslado: a la persona y a los coordinadores de la sucursal de destino
+     * y de la de origen (si cambió de sucursal).
+     */
+    private List<Map<String, Object>> destinatariosTraslado(ContextoUsuario ctx, Empleado trasladado,
+                                                             Long sucursalOrigenId) {
+        List<Map<String, Object>> lista = new ArrayList<>();
+        lista.add(destinatario(trasladado, "TRASLADADO"));
+        for (Empleado c : empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(ctx.empresaId(),
+                EstadoEmpleado.ACTIVO)) {
+            if (c.getRol() != Rol.COORDINADOR || Objects.equals(c.getId(), trasladado.getId())) {
+                continue;
+            }
+            if (Objects.equals(c.getSucursalId(), trasladado.getSucursalId())) {
+                lista.add(destinatario(c, "COORDINADOR_DESTINO"));
+            } else if (Objects.equals(c.getSucursalId(), sucursalOrigenId)) {
+                lista.add(destinatario(c, "COORDINADOR_ORIGEN"));
+            }
+        }
+        return lista;
+    }
+
+    /** Coordinadores de la sucursal de la persona desactivada (deben reasignar sus turnos futuros). */
+    private List<Map<String, Object>> coordinadoresDe(ContextoUsuario ctx, Empleado persona) {
+        return empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(ctx.empresaId(), EstadoEmpleado.ACTIVO)
+                .stream()
+                .filter(c -> c.getRol() == Rol.COORDINADOR && !Objects.equals(c.getId(), persona.getId())
+                        && Objects.equals(c.getSucursalId(), persona.getSucursalId()))
+                .map(c -> destinatario(c, "COORDINADOR_ORIGEN")).toList();
+    }
+
+    private static Map<String, Object> destinatario(Empleado e, String motivo) {
+        Map<String, Object> d = new HashMap<>();
+        d.put("empleadoId", e.getId());
+        d.put("nombre", e.getNombres() + " " + e.getApellidos());
+        d.put("correo", e.getCorreo());
+        d.put("motivo", motivo);
+        return d;
     }
 
     private static Map<String, Object> datosEvento(Empleado e) {

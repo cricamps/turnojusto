@@ -2,6 +2,8 @@ package cl.turnojusto.empleados.empleado;
 
 import cl.turnojusto.empleados.comun.Pagina;
 import cl.turnojusto.empleados.empleado.dto.DesactivacionRequest;
+import cl.turnojusto.empleados.empleado.dto.ContactoResponse;
+import cl.turnojusto.empleados.empleado.dto.ContactosRequest;
 import cl.turnojusto.empleados.empleado.dto.DirectorioResponse;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoRequest;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoResponse;
@@ -69,6 +71,13 @@ public class EmpleadoController {
     @Operation(summary = "Directorio mínimo de personas activas (nombre, sucursal y equipo) para elegir reemplazante")
     public List<DirectorioResponse> directorio(@RequestParam(required = false) Long sucursalId) {
         return servicio.directorio(ContextoActual.obtener(), sucursalId);
+    }
+
+    @PostMapping("/contactos")
+    @Operation(summary = "Correo de las personas involucradas en un evento y de los coordinadores de sus sucursales "
+            + "(lo usa ms-turnos para los avisos por correo; máximo 100 personas)")
+    public List<ContactoResponse> contactos(@Valid @RequestBody ContactosRequest req) {
+        return servicio.contactos(ContextoActual.obtener(), req);
     }
 
     @GetMapping("/{id}")

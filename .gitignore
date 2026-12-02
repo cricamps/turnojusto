@@ -25,3 +25,4 @@ wallet/
 *.p12
 *.jks
 .env
+services/fn-notificaciones/local.settings.json

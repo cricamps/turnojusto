@@ -165,6 +165,53 @@ class EmpleadoServiceTest {
     }
 
     @Test
+    @DisplayName("CP-09: el evento EmpleadoTrasladado lleva a la persona y a los coordinadores de destino y origen como destinatarios")
+    @SuppressWarnings("unchecked")
+    void trasladoConDestinatarios() {
+        Empleado coordDestino = new Empleado(1000L, 1002L, 2003L, "22222222-2", "Carla", "Ríos", "carla@demo.cl",
+                LocalDate.of(2026, 1, 1), Rol.COORDINADOR);
+        coordDestino.setIdParaPruebas(60L);
+        Empleado coordOrigen = new Empleado(1000L, 1001L, 2001L, "33333333-3", "Óscar", "Lagos", "oscar@demo.cl",
+                LocalDate.of(2026, 1, 1), Rol.COORDINADOR);
+        coordOrigen.setIdParaPruebas(61L);
+        Empleado otraSucursal = new Empleado(1000L, 1009L, 2009L, "44444444-4", "Pía", "Mora", "pia@demo.cl",
+                LocalDate.of(2026, 1, 1), Rol.COORDINADOR);
+        otraSucursal.setIdParaPruebas(62L);
+        when(empleados.findByIdAndEmpresaId(50L, 1000L)).thenReturn(Optional.of(existente));
+        when(empleados.save(any(Empleado.class))).thenAnswer(i -> i.getArgument(0));
+        when(ubicacion.validar(1002L, 2003L)).thenReturn(new ValidadorUbicacion.Ubicacion("Maipú", "Bodega"));
+        when(empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(1000L, EstadoEmpleado.ACTIVO))
+                .thenReturn(List.of(existente, coordDestino, coordOrigen, otraSucursal));
+        servicio.trasladar(ADMIN, 50L, new TrasladoRequest(1002L, 2003L, LocalDate.of(2026, 12, 1), "x"));
+        org.mockito.ArgumentCaptor<java.util.Map<String, Object>> datos = org.mockito.ArgumentCaptor.forClass(java.util.Map.class);
+        verify(eventos).registrar(eq(1000L), eq("EmpleadoTrasladado"), eq(50L), datos.capture());
+        assertThat(datos.getValue()).containsEntry("sucursalDestino", "Maipú").containsEntry("equipoDestino", "Bodega");
+        var destinatarios = (List<java.util.Map<String, Object>>) datos.getValue().get("destinatarios");
+        assertThat(destinatarios).extracting(d -> d.get("motivo"))
+                .containsExactly("TRASLADADO", "COORDINADOR_DESTINO", "COORDINADOR_ORIGEN");
+        assertThat(destinatarios).extracting(d -> d.get("correo"))
+                .containsExactly("ana@demo.cl", "carla@demo.cl", "oscar@demo.cl");
+    }
+
+    @Test
+    @DisplayName("F11: los contactos incluyen solo a las personas pedidas y a los coordinadores de las sucursales pedidas")
+    void contactos() {
+        Empleado coord = new Empleado(1000L, 1001L, 2001L, "22222222-2", "Carla", "Ríos", "carla@demo.cl",
+                LocalDate.of(2026, 1, 1), Rol.COORDINADOR);
+        coord.setIdParaPruebas(60L);
+        Empleado otra = new Empleado(1000L, 1002L, 2003L, "11111111-1", "Bea", "Soto", "b@demo.cl",
+                LocalDate.of(2026, 1, 1), Rol.EMPLEADO);
+        otra.setIdParaPruebas(51L);
+        when(empleados.findByEmpresaIdAndEstadoOrderByApellidosAscNombresAsc(1000L, EstadoEmpleado.ACTIVO))
+                .thenReturn(List.of(existente, coord, otra));
+        var r = servicio.contactos(EMPL, new cl.turnojusto.empleados.empleado.dto.ContactosRequest(List.of(50L),
+                List.of(1001L)));
+        assertThat(r).extracting("correo").containsExactly("ana@demo.cl", "carla@demo.cl");
+        assertThat(servicio.contactos(EMPL, new cl.turnojusto.empleados.empleado.dto.ContactosRequest(null, null)))
+                .isEmpty();
+    }
+
+    @Test
     @DisplayName("CP-15: desactivar saca al empleado de la rotación y publica el evento")
     void desactiva() {
         when(empleados.findByIdAndEmpresaId(50L, 1000L)).thenReturn(Optional.of(existente));

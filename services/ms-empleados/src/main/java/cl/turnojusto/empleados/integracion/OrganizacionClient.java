@@ -35,9 +35,9 @@ public class OrganizacionClient implements ValidadorUbicacion {
     }
 
     @Override
-    public void validar(Long sucursalId, Long equipoId) {
+    public Ubicacion validar(Long sucursalId, Long equipoId) {
         if (!habilitado) {
-            return;
+            return Ubicacion.SIN_NOMBRES;
         }
         Map<?, ?> sucursal = obtener("/api/v1/sucursales/{id}", sucursalId, "La sucursal no existe");
         if (!"ACTIVA".equals(sucursal.get("estado"))) {
@@ -52,7 +52,13 @@ public class OrganizacionClient implements ValidadorUbicacion {
             if (!"ACTIVO".equals(equipo.get("estado"))) {
                 throw new ReglaNegocioException("El equipo está inactivo");
             }
+            return new Ubicacion(texto(sucursal.get("nombre")), texto(equipo.get("nombre")));
         }
+        return new Ubicacion(texto(sucursal.get("nombre")), null);
+    }
+
+    private static String texto(Object valor) {
+        return valor == null ? null : valor.toString();
     }
 
     private Map<?, ?> obtener(String ruta, Long id, String mensajeNoExiste) {

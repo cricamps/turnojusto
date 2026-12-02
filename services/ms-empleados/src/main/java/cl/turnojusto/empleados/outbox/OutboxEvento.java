@@ -79,12 +79,20 @@ public class OutboxEvento {
         return id;
     }
 
+    public Long getEmpresaId() {
+        return empresaId;
+    }
+
     public String getTipoEvento() {
         return tipoEvento;
     }
 
     public String getCarga() {
         return carga;
+    }
+
+    public int getIntentos() {
+        return intentos;
     }
 
     public String getEstado() {

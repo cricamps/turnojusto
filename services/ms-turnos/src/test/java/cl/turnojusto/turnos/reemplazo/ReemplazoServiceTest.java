@@ -132,6 +132,27 @@ class ReemplazoServiceTest {
     }
 
     @Test
+    @DisplayName("CP-08/F11: el evento ReemplazoSolicitado lleva el turno y los destinatarios del aviso (solicitante, reemplazante y coordinador)")
+    @SuppressWarnings("unchecked")
+    void solicitudLlevaDestinatarios() {
+        when(empleados.contactos(any(), any())).thenReturn(List.of(
+                new ConsultaEmpleados.Contacto(3003L, "Matías González", "matias@demo.cl", "EMPLEADO", 1001L),
+                new ConsultaEmpleados.Contacto(3001L, "Carlos Soto", "carlos@demo.cl", "COORDINADOR", 1001L),
+                new ConsultaEmpleados.Contacto(3002L, "Valentina Rojas", "valentina@demo.cl", "EMPLEADO", 1001L)));
+        servicio.solicitar(VALENTINA, new SolicitudRequest(7L, 3003L, "Control médico"));
+        org.mockito.ArgumentCaptor<java.util.Map<String, Object>> datos =
+                org.mockito.ArgumentCaptor.forClass(java.util.Map.class);
+        verify(eventos).registrar(eq(1000L), eq("ReemplazoSolicitado"), eq(55L), datos.capture());
+        assertThat(datos.getValue()).containsEntry("turno", "Viernes tarde").containsEntry("horaInicio", "17:00")
+                .containsEntry("motivoSolicitud", "Control médico");
+        var destinatarios = (List<java.util.Map<String, Object>>) datos.getValue().get("destinatarios");
+        assertThat(destinatarios).extracting(d -> d.get("motivo"))
+                .containsExactly("SOLICITANTE", "REEMPLAZANTE", "COORDINADOR");
+        assertThat(destinatarios).extracting(d -> d.get("correo"))
+                .containsExactly("valentina@demo.cl", "matias@demo.cl", "carlos@demo.cl");
+    }
+
+    @Test
     @DisplayName("Otra empleada no puede pedir reemplazo de un turno ajeno (404)")
     void turnoAjeno() {
         assertThatThrownBy(() -> servicio.solicitar(OTRA_EMPLEADA, new SolicitudRequest(7L, 3003L, "x")))

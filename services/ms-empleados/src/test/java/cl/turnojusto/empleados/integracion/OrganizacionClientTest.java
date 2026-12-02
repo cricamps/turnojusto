@@ -43,11 +43,13 @@ class OrganizacionClientTest {
     void validaSucursalYEquipoReenviandoElToken() {
         servidor.expect(requestTo("http://org/api/v1/sucursales/1001"))
                 .andExpect(header("Authorization", "Bearer token-usuario"))
-                .andRespond(withSuccess("{\"id\":1001,\"estado\":\"ACTIVA\"}", MediaType.APPLICATION_JSON));
-        servidor.expect(requestTo("http://org/api/v1/equipos/2001"))
-                .andRespond(withSuccess("{\"id\":2001,\"sucursalId\":1001,\"estado\":\"ACTIVO\"}",
+                .andRespond(withSuccess("{\"id\":1001,\"nombre\":\"Casa Matriz\",\"estado\":\"ACTIVA\"}",
                         MediaType.APPLICATION_JSON));
-        assertThatCode(() -> cliente.validar(1001L, 2001L)).doesNotThrowAnyException();
+        servidor.expect(requestTo("http://org/api/v1/equipos/2001"))
+                .andRespond(withSuccess("{\"id\":2001,\"nombre\":\"Cajas\",\"sucursalId\":1001,\"estado\":\"ACTIVO\"}",
+                        MediaType.APPLICATION_JSON));
+        org.assertj.core.api.Assertions.assertThat(cliente.validar(1001L, 2001L))
+                .isEqualTo(new ValidadorUbicacion.Ubicacion("Casa Matriz", "Cajas"));
         servidor.verify();
     }
 

@@ -43,6 +43,9 @@ tj:
     cliente-id: ${TJ_ENTRA_CLIENTE_ID:}
     secreto: ${TJ_ENTRA_SECRETO:}
     url-aplicacion: ${TJ_URL_APLICACION:}
+  service-bus:
+    conexion: ${TJ_SERVICEBUS_CONEXION:}
+    topico: ${TJ_SERVICEBUS_TOPICO:eventos-empleados}
   cors:
     origenes: ${TJ_CORS_ORIGENES:*}
 

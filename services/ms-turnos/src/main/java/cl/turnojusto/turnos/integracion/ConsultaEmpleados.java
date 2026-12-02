@@ -1,5 +1,6 @@
 package cl.turnojusto.turnos.integracion;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -12,6 +13,15 @@ public interface ConsultaEmpleados {
     /** Personas activas de la empresa (directorio mínimo: nombre, sucursal y equipo). */
     List<Persona> directorio();
 
+    /**
+     * Correo de las personas indicadas y de los coordinadores de las sucursales indicadas, para
+     * los avisos por correo (F11).
+     */
+    List<Contacto> contactos(Collection<Long> ids, Collection<Long> coordinadoresDeSucursales);
+
     record Persona(Long id, String nombre, Long sucursalId, Long equipoId) {
+    }
+
+    record Contacto(Long id, String nombre, String correo, String rol, Long sucursalId) {
     }
 }

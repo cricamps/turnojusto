@@ -36,10 +36,15 @@ locals {
       TJ_ASIGNACION_URL   = local.url_interna["ms-asignacion"]
     })
   }
+  # Conexión de Azure Service Bus (solo envío) para los servicios que publican eventos (Sprint 3).
+  # Si el secreto de GitHub no está, los eventos siguen quedando en el log como en los sprints anteriores.
+  bus = var.servicebus_conexion == "" ? [] : [
+    { name = "TJ_SERVICEBUS_CONEXION", valueFrom = aws_secretsmanager_secret.servicebus[0].arn }
+  ]
   secretos_extra = {
     "ms-organizacion" = []
-    "ms-empleados"    = [{ name = "TJ_ENTRA_SECRETO", valueFrom = aws_secretsmanager_secret.entra.arn }]
-    "ms-turnos"       = []
+    "ms-empleados"    = concat([{ name = "TJ_ENTRA_SECRETO", valueFrom = aws_secretsmanager_secret.entra.arn }], local.bus)
+    "ms-turnos"       = local.bus
     "ms-asignacion"   = []
     "ms-reportes"     = []
   }
@@ -118,6 +123,18 @@ resource "aws_secretsmanager_secret" "entra" {
 resource "aws_secretsmanager_secret_version" "entra" {
   secret_id     = aws_secretsmanager_secret.entra.id
   secret_string = var.entra_secreto
+}
+
+resource "aws_secretsmanager_secret" "servicebus" {
+  count                   = var.servicebus_conexion == "" ? 0 : 1
+  name                    = "turnojusto/${var.ambiente}/servicebus/conexion"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "servicebus" {
+  count         = var.servicebus_conexion == "" ? 0 : 1
+  secret_id     = aws_secretsmanager_secret.servicebus[0].id
+  secret_string = var.servicebus_conexion
 }
 
 resource "aws_secretsmanager_secret" "db_url" {

@@ -42,6 +42,9 @@ tj:
     url: ${TJ_EMPLEADOS_URL:http://localhost:8082}
   outbox:
     intervalo-ms: ${TJ_OUTBOX_INTERVALO_MS:10000}
+  service-bus:
+    conexion: ${TJ_SERVICEBUS_CONEXION:}
+    topico: ${TJ_SERVICEBUS_TOPICO:eventos-turnos}
   cors:
     origenes: ${TJ_CORS_ORIGENES:*}
 

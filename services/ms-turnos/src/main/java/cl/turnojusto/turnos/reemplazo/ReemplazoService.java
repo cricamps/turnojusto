@@ -12,6 +12,7 @@ import cl.turnojusto.turnos.configuracion.ConfigTurno;
 import cl.turnojusto.turnos.configuracion.ConfigTurnoRepository;
 import cl.turnojusto.turnos.integracion.ConsultaEmpleados;
 import cl.turnojusto.turnos.integracion.ConsultaEmpleados.Persona;
+import cl.turnojusto.turnos.notificacion.Destinatarios;
 import cl.turnojusto.turnos.outbox.RegistroEventos;
 import cl.turnojusto.turnos.reemplazo.Reemplazo.Lado;
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.AprobadoResponse;
@@ -74,6 +75,7 @@ public class ReemplazoService {
     private final RegistroEventos eventos;
     private final JsonMapper json;
     private final Clock reloj;
+    private final Destinatarios destinatarios;
 
     @Autowired
     public ReemplazoService(ReemplazoRepository reemplazos, AsignacionTurnoRepository asignaciones,
@@ -94,6 +96,7 @@ public class ReemplazoService {
         this.eventos = eventos;
         this.json = json;
         this.reloj = reloj;
+        this.destinatarios = new Destinatarios(empleados);
     }
 
     // ------------------------------------------------------------------ solicitar
@@ -135,7 +138,7 @@ public class ReemplazoService {
                 reemplazante.id(), reemplazante.sucursalId(), req.motivo().strip());
         r.auditar(ctx.oid());
         Reemplazo guardado = reemplazos.saveAndFlush(r);
-        eventos.registrar(ctx.empresaId(), "ReemplazoSolicitado", guardado.getId(), datosEvento(guardado, a));
+        eventos.registrar(ctx.empresaId(), "ReemplazoSolicitado", guardado.getId(), datosEvento(guardado, a, true));
         return aRespuesta(ctx, guardado, a, tipo);
     }
 
@@ -172,7 +175,7 @@ public class ReemplazoService {
             r.vencer();
             r.auditar(ctx.oid());
             reemplazos.save(r);
-            eventos.registrar(r.getEmpresaId(), "ReemplazoVencido", r.getId(), datosEvento(r, a));
+            eventos.registrar(r.getEmpresaId(), "ReemplazoVencido", r.getId(), datosEvento(r, a, false));
             throw new ReglaNegocioException("El turno ya empezó: la solicitud quedó vencida");
         }
         Lado lado = ladoQuePuede(ctx, r, req == null ? null : req.lado());
@@ -184,7 +187,7 @@ public class ReemplazoService {
         r.auditar(ctx.oid());
         Reemplazo guardado = reemplazos.saveAndFlush(r);
 
-        Map<String, Object> datos = datosEvento(guardado, a);
+        Map<String, Object> datos = datosEvento(guardado, a, false);
         datos.put("lado", lado.name());
         if (aprobado) {
             a.cubrirCon(guardado.getReemplazanteId());
@@ -213,7 +216,7 @@ public class ReemplazoService {
         r.auditar(ctx.oid());
         Reemplazo guardado = reemplazos.saveAndFlush(r);
         AsignacionTurno a = asignacion(guardado);
-        eventos.registrar(r.getEmpresaId(), "ReemplazoCancelado", guardado.getId(), datosEvento(guardado, a));
+        eventos.registrar(r.getEmpresaId(), "ReemplazoCancelado", guardado.getId(), datosEvento(guardado, a, false));
         return aRespuesta(ctx, guardado, a, configuraciones.findById(a.getConfigTurnoId()).orElse(null));
     }
 
@@ -243,7 +246,7 @@ public class ReemplazoService {
                 r.vencer();
                 r.auditar("sistema");
                 reemplazos.save(r);
-                eventos.registrar(r.getEmpresaId(), "ReemplazoVencido", r.getId(), datosEvento(r, a));
+                eventos.registrar(r.getEmpresaId(), "ReemplazoVencido", r.getId(), datosEvento(r, a, false));
                 vencidos++;
             }
         }
@@ -385,7 +388,38 @@ public class ReemplazoService {
                 r.getCreadoEn(), r.getVersion(), ladoQuePuede(ctx, r, null), puedoCancelar);
     }
 
-    private static Map<String, Object> datosEvento(Reemplazo r, AsignacionTurno a) {
+    /**
+     * Carga del evento: datos de la solicitud, del turno y los destinatarios del aviso por correo
+     * (F11). Al solicitar se avisa además a los coordinadores que deben decidir.
+     */
+    private Map<String, Object> datosEvento(Reemplazo r, AsignacionTurno a, boolean avisarCoordinadores) {
+        Map<String, Object> datos = datosBase(r, a);
+        if (a != null) {
+            configuraciones.findById(a.getConfigTurnoId()).ifPresent(t -> {
+                datos.put("turno", t.getNombre());
+                datos.put("horaInicio", t.getHoraInicio());
+                datos.put("horaFin", t.getHoraFin());
+            });
+        }
+        datos.put("motivoSolicitud", r.getMotivo());
+        String comentario = r.getDestinoComentario() != null ? r.getDestinoComentario() : r.getOrigenComentario();
+        if (comentario != null) {
+            datos.put("comentario", comentario);
+        }
+        Destinatarios.Pedido pedido = Destinatarios.pedido()
+                .persona(r.getSolicitanteId(), "SOLICITANTE")
+                .persona(r.getReemplazanteId(), "REEMPLAZANTE");
+        if (avisarCoordinadores) {
+            pedido.coordinadoresDe(r.getSucursalId(), "COORDINADOR");
+            if (!Objects.equals(r.getSucursalId(), r.getSucursalReemplazanteId())) {
+                pedido.coordinadoresDe(r.getSucursalReemplazanteId(), "COORDINADOR_REEMPLAZANTE");
+            }
+        }
+        datos.put("destinatarios", destinatarios.resolver(pedido));
+        return datos;
+    }
+
+    private static Map<String, Object> datosBase(Reemplazo r, AsignacionTurno a) {
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("reemplazoId", r.getId());
         datos.put("estado", r.getEstado());

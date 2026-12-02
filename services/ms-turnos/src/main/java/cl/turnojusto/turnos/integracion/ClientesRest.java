@@ -1,5 +1,6 @@
 package cl.turnojusto.turnos.integracion;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -61,6 +62,18 @@ public class ClientesRest implements ConsultaOrganizacion, ConsultaEmpleados {
                 .header(ClienteServicio.AUTORIZACION, ClienteServicio.bearer())
                 .retrieve().body(Persona[].class), "No se pudo leer el directorio");
         return personas == null ? List.of() : List.of(personas);
+    }
+
+    @Override
+    public List<Contacto> contactos(Collection<Long> ids, Collection<Long> coordinadoresDeSucursales) {
+        Contacto[] contactos = empleados.leer(c -> c.post().uri("/api/v1/empleados/contactos")
+                .header(ClienteServicio.AUTORIZACION, ClienteServicio.bearer())
+                .body(new SolicitudContactos(List.copyOf(ids), List.copyOf(coordinadoresDeSucursales)))
+                .retrieve().body(Contacto[].class), "No se pudieron leer los contactos");
+        return contactos == null ? List.of() : List.of(contactos);
+    }
+
+    record SolicitudContactos(List<Long> ids, List<Long> coordinadoresDeSucursales) {
     }
 
     record Pagina(List<Ficha> contenido) {

@@ -6,5 +6,15 @@ package cl.turnojusto.empleados.integracion;
  */
 public interface ValidadorUbicacion {
 
-    void validar(Long sucursalId, Long equipoId);
+    /**
+     * Valida la ubicación y devuelve sus nombres (para los avisos por correo). Los nombres
+     * pueden venir vacíos si ms-organizacion no está configurado.
+     */
+    Ubicacion validar(Long sucursalId, Long equipoId);
+
+    /** Nombres de la sucursal y del equipo validados. */
+    record Ubicacion(String sucursal, String equipo) {
+
+        public static final Ubicacion SIN_NOMBRES = new Ubicacion(null, null);
+    }
 }

@@ -15,6 +15,7 @@ import cl.turnojusto.turnos.configuracion.ConfigTurnoRepository;
 import cl.turnojusto.turnos.integracion.ConsultaEmpleados;
 import cl.turnojusto.turnos.integracion.ConsultaOrganizacion;
 import cl.turnojusto.turnos.integracion.ConsultaOrganizacion.Equipo;
+import cl.turnojusto.turnos.notificacion.Destinatarios;
 import cl.turnojusto.turnos.outbox.RegistroEventos;
 import cl.turnojusto.turnos.seguridad.ContextoUsuario;
 import java.time.DayOfWeek;
@@ -51,6 +52,7 @@ public class CalendarioService {
     private final ConsultaEmpleados empleados;
     private final RegistroEventos eventos;
     private final JsonMapper json;
+    private final Destinatarios destinatarios;
 
     public CalendarioService(CalendarioRepository calendarios, AsignacionTurnoRepository asignaciones,
                              HistorialCambioRepository historial, ConfigTurnoRepository configuraciones,
@@ -64,6 +66,7 @@ public class CalendarioService {
         this.empleados = empleados;
         this.eventos = eventos;
         this.json = json;
+        this.destinatarios = new Destinatarios(empleados);
     }
 
     @Transactional
@@ -116,6 +119,16 @@ public class CalendarioService {
         evento.put("version", version);
         evento.put("asignaciones", req.asignaciones().stream().map(a -> Map.of("configTurnoId", a.configTurnoId(),
                 "fecha", a.fecha().toString(), "empleadoId", a.empleadoId())).toList());
+        // Para el aviso por correo (F11): nombre del equipo, horario de cada turno tipo y a quién avisar.
+        evento.put("equipo", equipo.nombre());
+        Map<String, Object> turnos = new LinkedHashMap<>();
+        configuraciones.findAllById(req.asignaciones().stream().map(AsignacionRequest::configTurnoId)
+                .collect(Collectors.toSet())).forEach(t -> turnos.put(String.valueOf(t.getId()),
+                Map.of("nombre", t.getNombre(), "horaInicio", t.getHoraInicio(), "horaFin", t.getHoraFin())));
+        evento.put("turnos", turnos);
+        Destinatarios.Pedido pedido = Destinatarios.pedido();
+        req.asignaciones().forEach(a -> pedido.persona(a.empleadoId(), "ASIGNADO"));
+        evento.put("destinatarios", destinatarios.resolver(pedido));
         eventos.registrar(ctx.empresaId(), "TurnoPublicado", guardado.getId(), evento);
         return new PublicacionResponse(guardado.getId(), version);
     }

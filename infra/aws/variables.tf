@@ -90,3 +90,10 @@ variable "zonas_permitidas" {
   type        = list(string)
   default     = ["use1-az1", "use1-az2", "use1-az4", "use1-az6"]
 }
+
+variable "servicebus_conexion" {
+  description = "Conexión de Azure Service Bus con permiso Send (política turnojusto-envio). Vacía: los eventos solo quedan en el log"
+  type        = string
+  default     = ""
+  sensitive   = true
+}

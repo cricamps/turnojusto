@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "java",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "TJ_SERVICEBUS": "<conexión de Service Bus con permiso Listen>",
+    "TJ_ACS_CONEXION": "<conexión de Azure Communication Services>",
+    "TJ_CORREO_REMITENTE": "DoNotReply@<dominio>.azurecomm.net",
+    "TJ_URL_APLICACION": "https://turnojusto.xkcx.cl",
+    "TJ_CORREO_REDIRIGIR_A": ""
+  }
+}
