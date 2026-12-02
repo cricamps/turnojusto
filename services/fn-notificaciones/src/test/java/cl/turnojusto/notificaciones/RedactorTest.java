@@ -101,6 +101,17 @@ class RedactorTest {
     }
 
     @Test
+    @DisplayName("TurnoReasignado avisa a quien recibe el turno liberado")
+    void reasignado() throws Exception {
+        List<Correo> c = redactor.redactar("TurnoReasignado", json("""
+                {"fecha":"2026-12-18","turno":"Viernes tarde","horaInicio":"17:00","horaFin":"21:00","destinatarios":[
+                   {"empleadoId":3004,"nombre":"Benjamín Martínez","correo":"b@demo.cl","motivo":"ASIGNADO"}]}"""));
+        assertThat(c).hasSize(1);
+        assertThat(c.get(0).asunto()).isEqualTo("Se te asignó un turno el 18-12-2026");
+        assertThat(c.get(0).texto()).contains("viernes 18-12-2026 (Viernes tarde, 17:00–21:00)");
+    }
+
+    @Test
     @DisplayName("CP-09: el traslado avisa a la persona y a los coordinadores de destino y de origen")
     void traslado() throws Exception {
         List<Correo> c = redactor.redactar("EmpleadoTrasladado", json("""

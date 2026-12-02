@@ -45,6 +45,8 @@ tj:
   service-bus:
     conexion: ${TJ_SERVICEBUS_CONEXION:}
     topico: ${TJ_SERVICEBUS_TOPICO:eventos-turnos}
+    topico-empleados: eventos-empleados
+    suscripcion: ms-turnos
   cors:
     origenes: ${TJ_CORS_ORIGENES:*}
 

@@ -8,13 +8,14 @@ import cl.turnojusto.turnos.calendario.CalendarioDtos.MiTurnoResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionRequest;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.TurnoPublicadoResponse;
+import cl.turnojusto.turnos.comun.ConflictoException;
 import cl.turnojusto.turnos.comun.RecursoNoEncontradoException;
 import cl.turnojusto.turnos.comun.ReglaNegocioException;
 import cl.turnojusto.turnos.configuracion.ConfigTurno;
 import cl.turnojusto.turnos.configuracion.ConfigTurnoRepository;
 import cl.turnojusto.turnos.integracion.ConsultaEmpleados;
-import cl.turnojusto.turnos.integracion.ConsultaOrganizacion;
 import cl.turnojusto.turnos.integracion.ConsultaOrganizacion.Equipo;
+import cl.turnojusto.turnos.integracion.ConsultaOrganizacion;
 import cl.turnojusto.turnos.notificacion.Destinatarios;
 import cl.turnojusto.turnos.outbox.RegistroEventos;
 import cl.turnojusto.turnos.seguridad.ContextoUsuario;
@@ -43,6 +44,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Service
 public class CalendarioService {
+
+    private static final java.time.ZoneId ZONA = java.time.ZoneId.of("America/Santiago");
 
     private final CalendarioRepository calendarios;
     private final AsignacionTurnoRepository asignaciones;
@@ -133,6 +136,60 @@ public class CalendarioService {
         return new PublicacionResponse(guardado.getId(), version);
     }
 
+    /**
+     * Asigna un turno liberado (por traslado o desactivación) a otra persona del equipo. Solo el
+     * coordinador de la sucursal o el administrador, en un turno que aún no ocurre (CP-09).
+     */
+    @Transactional
+    public AsignacionResponse reasignar(ContextoUsuario ctx, Long asignacionId, Long empleadoId) {
+        AsignacionTurno a = asignaciones.findById(asignacionId)
+                .filter(x -> Objects.equals(x.getEmpresaId(), ctx.empresaId()))
+                .filter(x -> ctx.esAdministrador() || Objects.equals(x.getSucursalId(), ctx.sucursalId()))
+                .orElseThrow(() -> new RecursoNoEncontradoException("El turno no existe"));
+        if (!"LIBERADO".equals(a.getEstado())) {
+            throw new ConflictoException("El turno no está liberado: ya tiene una persona asignada");
+        }
+        if (a.getFecha().isBefore(LocalDate.now(ZONA))) {
+            throw new ReglaNegocioException("No se puede reasignar un turno que ya pasó");
+        }
+        if (!empleados.integrantes(a.getCalendario().getEquipoId()).contains(empleadoId)) {
+            throw new ReglaNegocioException("La persona elegida no pertenece al equipo del turno");
+        }
+        ConfigTurno tipo = configuraciones.findById(a.getConfigTurnoId()).orElse(null);
+        for (AsignacionTurno otro : asignaciones.publicadosDe(ctx.empresaId(), empleadoId, a.getFecha(), a.getFecha())) {
+            if (!Objects.equals(otro.cubiertoPor(), empleadoId) || "LIBERADO".equals(otro.getEstado())) {
+                continue;
+            }
+            ConfigTurno t = configuraciones.findById(otro.getConfigTurnoId()).orElse(null);
+            if (t != null && tipo != null && t.getHoraInicio().compareTo(tipo.getHoraFin()) < 0
+                    && tipo.getHoraInicio().compareTo(t.getHoraFin()) < 0) {
+                throw new ConflictoException("Esa persona ya tiene el turno «" + t.getNombre() + "» que se cruza ese día");
+            }
+        }
+        a.reasignarA(empleadoId);
+        a.auditar(ctx.oid());
+        asignaciones.save(a);
+        historial.save(new HistorialCambio(a.getCalendario(), a.getId(), "REASIGNACION", null,
+                json.writeValueAsString(Map.of("empleadoId", empleadoId)), ctx.oid()));
+
+        Map<String, Object> evento = new LinkedHashMap<>();
+        evento.put("asignacionId", a.getId());
+        evento.put("calendarioId", a.getCalendario().getId());
+        evento.put("fecha", a.getFecha().toString());
+        evento.put("empleadoId", empleadoId);
+        if (tipo != null) {
+            evento.put("turno", tipo.getNombre());
+            evento.put("horaInicio", tipo.getHoraInicio());
+            evento.put("horaFin", tipo.getHoraFin());
+        }
+        evento.put("destinatarios", destinatarios.resolver(Destinatarios.pedido().persona(empleadoId, "ASIGNADO")));
+        eventos.registrar(ctx.empresaId(), "TurnoReasignado", a.getId(), evento);
+        return new AsignacionResponse(a.getId(), a.getConfigTurnoId(), tipo == null ? "Turno" : tipo.getNombre(),
+                tipo == null ? null : tipo.getHoraInicio(), tipo == null ? null : tipo.getHoraFin(), a.getFecha(),
+                a.getEmpleadoId(), a.getEmpleadoEfectivoId(), a.getEstado(), Boolean.TRUE.equals(a.getEsExcepcion()),
+                a.getMotivoExcepcion());
+    }
+
     /** Calendario publicado de un equipo y mes, si existe. */
     @Transactional(readOnly = true)
     public Optional<CalendarioResponse> publicado(ContextoUsuario ctx, Long equipoId, int anio, int mes) {
@@ -164,7 +221,8 @@ public class CalendarioService {
         Map<Long, ConfigTurno> tipos = configuraciones.findAllById(
                         lista.stream().map(AsignacionTurno::getConfigTurnoId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(ConfigTurno::getId, Function.identity()));
-        return lista.stream().filter(a -> a.getEmpleadoEfectivoId() == null
+        return lista.stream().filter(a -> !"LIBERADO".equals(a.getEstado()))
+                .filter(a -> a.getEmpleadoEfectivoId() == null
                         || a.getEmpleadoEfectivoId().equals(ctx.empleadoId()))
                 .map(a -> {
                     ConfigTurno t = tipos.get(a.getConfigTurnoId());
@@ -186,6 +244,7 @@ public class CalendarioService {
         }
         return asignaciones.publicadasEntre(ctx.empresaId(), desde.atDay(1), hasta.atEndOfMonth()).stream()
                 .filter(a -> visible(ctx, a.getCalendario()))
+                .filter(a -> !"LIBERADO".equals(a.getEstado()))
                 .map(a -> new TurnoPublicadoResponse(a.getId(), a.getCalendario().getId(),
                         a.getCalendario().getPropuestaId(), a.getCalendario().getEquipoId(), a.getSucursalId(),
                         a.getFecha(), a.getConfigTurnoId(), a.getEmpleadoId(), a.cubiertoPor(), a.getEstado(),

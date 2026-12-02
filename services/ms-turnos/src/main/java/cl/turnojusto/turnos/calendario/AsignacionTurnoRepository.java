@@ -37,4 +37,17 @@ public interface AsignacionTurnoRepository extends JpaRepository<AsignacionTurno
                and a.fecha between :desde and :hasta""")
     List<AsignacionTurno> reemplazadasEntre(@Param("empresaId") Long empresaId, @Param("desde") LocalDate desde,
                                             @Param("hasta") LocalDate hasta);
+
+    /**
+     * Turnos publicados que una persona tiene desde una fecha: los suyos como titular sin reemplazo
+     * y los que cubre por un reemplazo aprobado (para liberarlos en un traslado o desactivación).
+     */
+    @Query("""
+            select a from AsignacionTurno a join fetch a.calendario c
+             where c.empresaId = :empresaId and c.estado = 'PUBLICADO' and a.fecha >= :desde
+               and ((a.empleadoId = :empleadoId and a.estado = 'ASIGNADO')
+                 or (a.empleadoEfectivoId = :empleadoId and a.estado = 'REEMPLAZADO'))
+             order by a.fecha""")
+    List<AsignacionTurno> futurosDe(@Param("empresaId") Long empresaId, @Param("empleadoId") Long empleadoId,
+                                    @Param("desde") LocalDate desde);
 }

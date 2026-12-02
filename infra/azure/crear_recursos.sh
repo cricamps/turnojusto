@@ -4,8 +4,9 @@
 # Crea o actualiza, de forma idempotente:
 #   - Service Bus (Standard) con los tópicos eventos-turnos y eventos-empleados, detección de
 #     duplicados de 10 min y la suscripción fn-notificaciones (10 entregas y cola de mensajes muertos);
-#   - dos políticas de acceso: turnojusto-envio (Send, para ms-turnos y ms-empleados en AWS) y
-#     fn-notificaciones-escucha (Listen, para la función);
+#   - la suscripción ms-turnos (con filtro) para liberar turnos en traslados y desactivaciones;
+#   - dos políticas de acceso: turnojusto-servicios (Send y Listen, para ms-turnos y ms-empleados en AWS)
+#     y fn-notificaciones-escucha (solo Listen, para la función);
 #   - la cuenta de almacenamiento y la Function App fn-notificaciones (Linux, Java 21, plan de consumo);
 #   - Azure Communication Services Email con el dominio administrado por Azure.
 #
@@ -52,7 +53,18 @@ for t in eventos-turnos eventos-empleados; do
     az servicebus topic subscription create -g "$GRUPO" --namespace-name "$BUS" --topic-name "$t" -n fn-notificaciones \
       --max-delivery-count 10 --enable-dead-lettering-on-message-expiration true --lock-duration PT1M -o none
 done
-az servicebus namespace authorization-rule create -g "$GRUPO" --namespace-name "$BUS" -n turnojusto-envio --rights Send -o none
+# ms-turnos además escucha eventos-empleados (suscripción ms-turnos) para liberar turnos en traslados y desactivaciones.
+az servicebus topic subscription show -g "$GRUPO" --namespace-name "$BUS" --topic-name eventos-empleados -n ms-turnos -o none 2>/dev/null || \
+  az servicebus topic subscription create -g "$GRUPO" --namespace-name "$BUS" --topic-name eventos-empleados -n ms-turnos \
+    --max-delivery-count 10 --enable-dead-lettering-on-message-expiration true --lock-duration PT1M -o none
+az servicebus topic subscription rule delete -g "$GRUPO" --namespace-name "$BUS" --topic-name eventos-empleados \
+  --subscription-name ms-turnos -n '$Default' -o none 2>/dev/null || true
+az servicebus topic subscription rule show -g "$GRUPO" --namespace-name "$BUS" --topic-name eventos-empleados \
+  --subscription-name ms-turnos -n traslados-y-desactivaciones -o none 2>/dev/null || \
+  az servicebus topic subscription rule create -g "$GRUPO" --namespace-name "$BUS" --topic-name eventos-empleados \
+    --subscription-name ms-turnos -n traslados-y-desactivaciones \
+    --filter-sql-expression "tipoEvento IN ('EmpleadoTrasladado','EmpleadoDesactivado')" -o none
+az servicebus namespace authorization-rule create -g "$GRUPO" --namespace-name "$BUS" -n turnojusto-servicios --rights Send Listen -o none
 az servicebus namespace authorization-rule create -g "$GRUPO" --namespace-name "$BUS" -n fn-notificaciones-escucha --rights Listen -o none
 
 paso "Almacenamiento ${ALMACEN} (estado de la función y registro de eventos procesados)"
@@ -92,12 +104,12 @@ az functionapp config appsettings set -g "$GRUPO" -n "$FUNCION" -o none --settin
   "TJ_SERVICEBUS=${ESCUCHA}" "TJ_ACS_CONEXION=${ACS_CONEXION}" "TJ_CORREO_REMITENTE=${REMITENTE}" \
   "TJ_URL_APLICACION=${URL_APP}" "TJ_CORREO_REDIRIGIR_A=${TJ_CORREO_REDIRIGIR_A:-}"
 
-ENVIO=$(az servicebus namespace authorization-rule keys list -g "$GRUPO" --namespace-name "$BUS" -n turnojusto-envio --query primaryConnectionString -o tsv)
+ENVIO=$(az servicebus namespace authorization-rule keys list -g "$GRUPO" --namespace-name "$BUS" -n turnojusto-servicios --query primaryConnectionString -o tsv)
 umask 077
 {
   echo "# TurnoJusto ${AMBIENTE} · valores para los secretos de GitHub (no compartir)"
   echo
-  echo "## TJ_SERVICEBUS_CONEXION (ms-turnos y ms-empleados publican con permiso Send)"
+  echo "## TJ_SERVICEBUS_CONEXION (ms-turnos y ms-empleados: publicar y escuchar)"
   echo "${ENVIO}"
   echo
   echo "## AZURE_FUNCTIONAPP_PUBLISH_PROFILE (despliegue de fn-notificaciones)"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agrupar } from './Calendario'
+import { agrupar, paraCalendario } from './Calendario'
 import { validarTurno } from './Turnos'
 import { fechaCorta } from '../util/formato'
 
@@ -32,4 +32,16 @@ describe('agrupar', () => {
 
 describe('fechaCorta', () => {
   it('muestra el día de la semana', () => expect(fechaCorta('2026-12-04')).toBe('vie 04-12'))
+})
+
+describe('paraCalendario (CP-09)', () => {
+  const a = (id: number, empleadoId: number, estado: string, empleadoEfectivoId: number | null = null) => ({
+    id, configTurnoId: 1, turno: 'Viernes tarde', horaInicio: '17:00', horaFin: '21:00', fecha: '2026-12-18',
+    empleadoId, empleadoEfectivoId, estado, esExcepcion: false, motivoExcepcion: null,
+  })
+  it('muestra a quien cubre el turno y cuenta los liberados como cupos que faltan', () => {
+    const [fila] = paraCalendario([a(1, 3002, 'REEMPLAZADO', 3004), a(2, 3003, 'ASIGNADO'), a(3, 3005, 'LIBERADO')])
+    expect(fila.personas.map((p) => p.empleadoId)).toEqual([3004, 3003])
+    expect(fila.faltan).toBe(1)
+  })
 })

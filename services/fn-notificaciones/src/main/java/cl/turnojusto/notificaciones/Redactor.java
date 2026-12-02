@@ -67,6 +67,11 @@ public class Redactor {
                     List.of("El turno " + turno(d) + " empezó sin que se decidiera tu solicitud, así que quedó vencida "
                             + "y el turno siguió a tu nombre."),
                     List.of(), "Ver mis turnos", "/mis-turnos") : null;
+            case "TurnoReasignado" -> "ASIGNADO".equals(motivo) ? new Mensaje(
+                    "Se te asignó un turno el " + fecha(d),
+                    List.of("Tu coordinador te asignó el turno " + turno(d) + ", que había quedado liberado. Ya aparece "
+                            + "en tus turnos; si no puedes asistir, pide un reemplazo desde Mis turnos."),
+                    List.of(), "Ver mis turnos", "/mis-turnos") : null;
             case "EmpleadoTrasladado" -> trasladado(motivo, d);
             case "EmpleadoDesactivado" -> "COORDINADOR_ORIGEN".equals(motivo) ? new Mensaje(
                     d.path("nombre").asText("Una persona") + " dejó la rotación de tu sucursal",

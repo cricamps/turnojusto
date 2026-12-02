@@ -88,6 +88,33 @@ public class AsignacionTurno extends Auditoria {
         this.estado = "REEMPLAZADO";
     }
 
+    /**
+     * Libera el turno porque quien lo tenía dejó el equipo (traslado) o la rotación (desactivación).
+     * Queda sin persona hasta que el coordinador lo reasigne (CP-09 y CP-15).
+     *
+     * @return {@code true} si cambió (un turno ya liberado o cumplido no cambia)
+     */
+    public boolean liberar() {
+        if (!"ASIGNADO".equals(estado) && !"REEMPLAZADO".equals(estado)) {
+            return false;
+        }
+        this.empleadoEfectivoId = null;
+        this.estado = "LIBERADO";
+        return true;
+    }
+
+    /**
+     * Asigna un turno liberado a otra persona del equipo. El titular original se conserva en
+     * {@code EMPLEADO_ID} y quien lo cubre queda en {@code EMPLEADO_EFECTIVO_ID}, igual que un reemplazo.
+     */
+    public void reasignarA(Long empleadoId) {
+        if (!"LIBERADO".equals(estado)) {
+            throw new IllegalStateException("Solo se reasigna un turno liberado");
+        }
+        this.empleadoEfectivoId = empleadoId;
+        this.estado = "REEMPLAZADO";
+    }
+
     /** Persona que cubre el turno: el reemplazante si lo hubo, si no el titular. */
     public Long cubiertoPor() {
         return empleadoEfectivoId != null ? empleadoEfectivoId : empleadoId;

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './cliente'
 import type {
-  Calendario, CambioCalendario, ConfigTurno, ConfigTurnoForm, Empleado, EmpleadoForm, Empresa, Equipo, Feriado, MiTurno,
+  AsignacionCalendario, Calendario, CambioCalendario, ConfigTurno, ConfigTurnoForm, Empleado, EmpleadoForm, Empresa, Equipo, Feriado, MiTurno,
   Pagina, Perfil, PersonaDirectorio, Propuesta, Reemplazo, Region, ReporteEquidad, Restriccion, Sucursal, SucursalForm,
   TipoRestriccion, Traslado,
 } from './tipos'
@@ -196,6 +196,12 @@ export const useEditarPropuesta = () =>
 export const usePublicarPropuesta = () =>
   useAccion((id: number) => api<Propuesta>(`/api/v1/propuestas/${id}/publicar`, { metodo: 'POST' }),
     [['propuesta'], ['calendario'], ['mis-turnos']])
+
+/** CP-09 · Asignar a otra persona un turno liberado por un traslado o una desactivación. */
+export const useReasignarTurno = () =>
+  useAccion(({ asignacionId, empleadoId }: { asignacionId: number; empleadoId: number }) =>
+    api<AsignacionCalendario>(`/api/v1/calendarios/asignaciones/${asignacionId}/reasignar`, { metodo: 'POST', cuerpo: { empleadoId } }),
+    [['calendario'], ['mis-turnos'], ['reportes']])
 
 export const useDescartarPropuesta = () =>
   useAccion((id: number) => api<Propuesta>(`/api/v1/propuestas/${id}/descartar`, { metodo: 'POST' }), [['propuesta']])

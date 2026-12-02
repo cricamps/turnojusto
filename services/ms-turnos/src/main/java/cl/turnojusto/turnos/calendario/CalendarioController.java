@@ -1,10 +1,12 @@
 package cl.turnojusto.turnos.calendario;
 
+import cl.turnojusto.turnos.calendario.CalendarioDtos.AsignacionResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.CalendarioResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.HistorialResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.MiTurnoResponse;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionRequest;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionResponse;
+import cl.turnojusto.turnos.calendario.CalendarioDtos.ReasignacionRequest;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.TurnoPublicadoResponse;
 import cl.turnojusto.turnos.seguridad.ContextoActual;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +19,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -65,6 +68,13 @@ public class CalendarioController {
     public List<HistorialResponse> historial(@RequestParam Long equipoId, @RequestParam int anio,
                                              @RequestParam int mes) {
         return servicio.historial(ContextoActual.obtener(), equipoId, anio, mes);
+    }
+
+    @PostMapping("/asignaciones/{id}/reasignar")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
+    @Operation(summary = "Asignar a otra persona del equipo un turno liberado por un traslado o una desactivación (publica TurnoReasignado)")
+    public AsignacionResponse reasignar(@PathVariable Long id, @Valid @RequestBody ReasignacionRequest req) {
+        return servicio.reasignar(ContextoActual.obtener(), id, req.empleadoId());
     }
 
     @GetMapping("/mis-turnos")

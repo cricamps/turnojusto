@@ -92,7 +92,7 @@ variable "zonas_permitidas" {
 }
 
 variable "servicebus_conexion" {
-  description = "Conexión de Azure Service Bus con permiso Send (política turnojusto-envio). Vacía: los eventos solo quedan en el log"
+  description = "Conexión de Azure Service Bus (política turnojusto-servicios: Send y Listen). Vacía: los eventos solo quedan en el log"
   type        = string
   default     = ""
   sensitive   = true

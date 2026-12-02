@@ -30,6 +30,9 @@ public final class CalendarioDtos {
                                     Long empleadoOriginalId) {
     }
 
+    public record ReasignacionRequest(@NotNull Long empleadoId) {
+    }
+
     public record PublicacionResponse(Long id, int version) {
     }
 
