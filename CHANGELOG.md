@@ -3,6 +3,11 @@
 Cada sprint se integra en `main`, pasa el CI y queda etiquetado. Las etiquetas son los respaldos del código de cada
 avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa semana.
 
+## v0.4.3 · registro de fichas por el Coordinador (04-12-2026)
+- El Coordinador registra y edita las fichas de su sucursal, solo con rol Empleado, como establece el plan de pruebas
+  (CP-20 a CP-24). Traslados, desactivaciones y cambios de rol siguen en manos del Administrador (CP-34).
+- 7 pruebas JUnit y 3 de Vitest nuevas; la solicitud de Newman pasa a «El Coordinador no registra coordinadores».
+
 ## v0.4.2 · trazabilidad de las pruebas (04-12-2026)
 Retroalimentación de la semana 6.
 - Cada prueba automatizada nombra el caso del plan que cubre (44 pruebas y 14 solicitudes de Newman corregidas).

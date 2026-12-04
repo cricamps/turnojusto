@@ -1,6 +1,6 @@
 # Trazabilidad entre el plan de pruebas y la evidencia
 
-Actualizada al 04-12-2026 (versión `v0.4.2`), a partir de la retroalimentación de la semana 6: cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
+Actualizada al 04-12-2026 (versión `v0.4.3`), a partir de la retroalimentación de la semana 6: cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
 
 **Cómo leer esta matriz**
 
@@ -32,11 +32,11 @@ Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
 | CP-17 | Administrador crea un equipo | EquipoServiceTest «CP-17…» | — | — | **Aprobado** |
 | CP-18 | No se duplica un equipo | EquipoServiceTest «CP-18…» (409 con el mensaje que muestra la pantalla) | — | — | **Aprobado** |
 | CP-19 | Asignar el coordinador de un equipo | EquipoServiceTest «CP-19…» (3 pruebas) | — | — | **Aprobado** |
-| CP-20 | Registrar un empleado con datos válidos | EmpleadoControllerTest y EmpleadoServiceTest «CP-20…» (201, RUT normalizado, EmpleadoRegistrado) | — | Prueba automatizada de la invitación de Entra (hoy solo se ve en QA). Ajuste: el registro lo hace el Administrador; el Coordinador recibe 403 (CP-34) | **Parcial** |
+| CP-20 | Coordinador registra un empleado con datos válidos | EmpleadoServiceTest «CP-20: el Coordinador registra una persona con rol Empleado en su sucursal» y «…con RUT normalizado…»; EmpleadoControllerTest «CP-20…» (Coordinador y Administrador, 201); empleados.test.ts | — | Prueba automatizada de la invitación de Entra y registro en QA con coordinador.demo | **Parcial** |
 | CP-21 | Campos obligatorios al registrar | EmpleadoControllerTest y validaciones.test.ts «CP-21 y CP-22…» | — | — | **Aprobado** |
 | CP-22 | RUT con dígito verificador inválido | EmpleadoControllerTest y validaciones.test.ts «CP-21 y CP-22…» | — | — | **Aprobado** |
 | CP-23 | RUT repetido en la empresa | EmpleadoServiceTest «CP-23…» | — | — | **Aprobado** |
-| CP-24 | Editar los datos de un empleado | — | Revisión manual en QA (semana 5) | Prueba automatizada de la auditoría | **Parcial** |
+| CP-24 | Editar los datos de un empleado | EmpleadoServiceTest «CP-24: el Coordinador edita la ficha de una persona de su sucursal» (RUT y sucursal no cambian); empleados.test.ts | Revisión manual en QA con el Administrador (semana 5) | Comprobar ACTUALIZADO_EN y ACTUALIZADO_POR en una prueba automatizada | **Parcial** |
 | CP-25 | Crear la configuración de un turno | ConfigTurnoServiceTest «CP-25…» | — | — | **Aprobado** |
 | CP-26 | Personas por turno fuera de rango | ConfigTurnoControllerTest «CP-26…» (0 y 21 → 400); turnos.test.ts | — | — | **Aprobado** |
 | CP-27 | Turno duplicado del mismo día y hora | ConfigTurnoControllerTest y ConfigTurnoServiceTest «CP-27…» | — | — | **Aprobado** |
@@ -46,7 +46,7 @@ Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
 | CP-31 | Hora de cierre anterior a la apertura | SucursalServiceTest, SucursalControllerTest y validaciones.test.ts «CP-31…» | — | — | **Aprobado** |
 | CP-32 | Día especial solo de su sucursal | FeriadoServiceTest y PropuestaServiceTest «CP-32…» | — | — | **Aprobado** |
 | CP-33 | Reemplazo entre sucursales con doble aprobación (nuevo) | ReemplazoTest y ReemplazoServiceTest «CP-33: …» (5 pruebas); reemplazos.test.ts (3) | — | Recorrido en QA con dos coordinadores | **Aprobado** |
-| CP-34 | Permisos por rol en cada recurso (nuevo) | MockMvc «CP-34: …» en los 5 microservicios (8 pruebas) | Newman, carpetas por rol: se omiten mientras no estén los secretos QA_* | — | **Aprobado** |
+| CP-34 | Permisos por rol en cada recurso (nuevo) | MockMvc y pruebas de servicio «CP-34: …» en los 5 microservicios (11 pruebas: incluye que el Coordinador no traslada, no crea coordinadores ni cambia roles); empleados.test.ts | Newman, carpetas por rol: se omiten mientras no estén los secretos QA_* | — | **Aprobado** |
 
 ## Identificadores corregidos
 
@@ -76,12 +76,13 @@ Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
 
 - **Requisito:** F1 · Permisos
 - **Precondiciones:** Cuentas con rol Coordinador y Empleado de la empresa 1.
-- **Pasos:** 1. Con el Coordinador: crear una sucursal, editar la empresa y registrar un empleado. 2. Con el Empleado: listar empleados, ver reportes, configurar turnos, generar una propuesta y publicar un calendario.
+- **Pasos:** 1. Con el Coordinador: crear una sucursal, editar la empresa, trasladar a una persona y registrar a alguien con rol Coordinador. 2. Con el Empleado: listar empleados, ver reportes, configurar turnos, generar una propuesta y publicar un calendario.
 - **Resultado esperado:** Todas las operaciones responden 403 y no cambian datos. El Empleado sí puede ver sus turnos y el directorio para elegir reemplazante.
 
-## Corrección encontrada al revisar la trazabilidad
+## Correcciones encontradas al revisar la trazabilidad
 
-CP-29 espera que un rechazo sin motivo responda **400**; la API respondía 422. Desde `v0.4.2` el motivo se valida al recibir la solicitud (`RechazoRequest`) y lo comprueba `ReemplazoControllerTest › CP-29: rechazar sin motivo responde 400 y la solicitud no se toca`.
+- **CP-29:** un rechazo sin motivo debe responder **400** y la API respondía 422. Desde `v0.4.2` el motivo se valida al recibir la solicitud (`RechazoRequest`) y lo comprueba `ReemplazoControllerTest › CP-29: rechazar sin motivo responde 400 y la solicitud no se toca`.
+- **CP-20 a CP-24:** el plan los ejecuta con el Coordinador y el sistema solo permitía registrar y editar fichas al Administrador. Desde `v0.4.3` el Coordinador registra y edita fichas de su sucursal, solo con rol Empleado; los traslados, desactivaciones y cambios de rol siguen en el Administrador (CP-34).
 
 ## Cómo comprobarlo
 

@@ -47,14 +47,14 @@ ms-empleados ─(outbox)─► Service Bus · tópico eventos-empleados ─┬�
 | Componente | Pruebas | Cobertura de líneas | Cobertura de ramas |
 |---|---|---|---|
 | ms-organizacion | 58 | 77,6 % (antes 66,5 %) | 63,1 % |
-| ms-empleados | 67 | 75,2 % | 63,0 % |
+| ms-empleados | 74 | 76,4 % | 65,4 % |
 | ms-turnos | 79 | 81,3 % | 68,3 % |
 | ms-asignacion | 30 | 80,0 % | 70,1 % |
 | ms-reportes | 19 | 89,0 % | 74,3 % |
 | fn-notificaciones (nuevo) | 14 | 74,9 % | 69,1 % |
-| Frontend | 21 (Vitest) + 2 (Playwright, Pixel 5 · 360 px) | — | — |
+| Frontend | 24 (Vitest) + 2 (Playwright, Pixel 5 · 360 px) | — | — |
 
-- **Caja blanca:** 267 pruebas JUnit 5 con JaCoCo en el CI; todos los componentes sobre 70 % de líneas.
+- **Caja blanca:** 274 pruebas JUnit 5 con JaCoCo en el CI; todos los componentes sobre 70 % de líneas.
 - **Caja gris:** Playwright monta la página real de Mis turnos con datos de QA (CP-11); MockMvc ejercita la cadena de seguridad real con JWT simulados.
 - **Caja negra:** colección Newman contra el API Gateway de QA (salud, CP-01, CP-03, CP-13 y CP-34) y escaneo pasivo OWASP ZAP después de cada despliegue (`regresion-qa.yml`).
 
@@ -68,7 +68,9 @@ se usaban en pruebas de solicitudes y de doble aprobación) e indicar qué se ve
 - Se revisaron todas las pruebas: **44** cambiaron su identificador para nombrar el caso que realmente cubren, y las 14 solicitudes de
   permisos de la colección Newman también.
 - Dos casos nuevos en el plan: **CP-33** (doble aprobación entre sucursales) y **CP-34** (permisos por rol en cada recurso).
-- La revisión encontró que un rechazo sin motivo respondía 422 y CP-29 espera **400**; se corrigió (`RechazoRequest`).
+- La revisión encontró dos diferencias con el plan y se corrigieron: un rechazo sin motivo respondía 422 y CP-29 espera **400**
+  (`RechazoRequest`); y CP-20 a CP-24 los ejecuta el **Coordinador**, pero el sistema solo dejaba registrar fichas al
+  Administrador. Ahora el Coordinador registra y edita fichas de su sucursal con rol Empleado (`v0.4.3`).
 - [`docs/TRAZABILIDAD_PRUEBAS.md`](TRAZABILIDAD_PRUEBAS.md) muestra, para cada uno de los 34 casos, la prueba que lo cubre, la evidencia
   en QA, qué falta y su estado: 19 **Aprobados**, 14 **Parciales** (por ejemplo CP-28: falta revisar en QA el correo con el motivo) y
   1 **Pendiente** (CP-12, carga con JMeter).

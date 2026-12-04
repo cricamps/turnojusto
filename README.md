@@ -6,7 +6,7 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 
 > **Sistema en línea:** https://turnojusto.xkcx.cl · **API:** Amazon API Gateway (ver la salida del workflow *Despliegue QA*)
 >
-> **Estado: Sprint 3 (semana 7) · versión `v0.4.2`.** Las 11 funcionalidades están desplegadas: cinco microservicios en AWS ECS Fargate, la función `fn-notificaciones` en Azure Functions con Azure Service Bus, y el frontend en turnojusto.xkcx.cl. El detalle está en [docs/AVANCE_SPRINT3.md](docs/AVANCE_SPRINT3.md) (sprints anteriores: [1](docs/AVANCE_SPRINT1.md) y [2](docs/AVANCE_SPRINT2.md)). La gestión del proyecto (cambios, alcance, cronograma y calidad) está en [docs/gestion](docs/gestion/README.md) y los documentos de la Experiencia 1 actualizados en [docs/experiencia1](docs/experiencia1/README.md). La relación entre cada caso del plan de pruebas y su evidencia está en [docs/TRAZABILIDAD_PRUEBAS.md](docs/TRAZABILIDAD_PRUEBAS.md).
+> **Estado: Sprint 3 (semana 7) · versión `v0.4.3`.** Las 11 funcionalidades están desplegadas: cinco microservicios en AWS ECS Fargate, la función `fn-notificaciones` en Azure Functions con Azure Service Bus, y el frontend en turnojusto.xkcx.cl. El detalle está en [docs/AVANCE_SPRINT3.md](docs/AVANCE_SPRINT3.md) (sprints anteriores: [1](docs/AVANCE_SPRINT1.md) y [2](docs/AVANCE_SPRINT2.md)). La gestión del proyecto (cambios, alcance, cronograma y calidad) está en [docs/gestion](docs/gestion/README.md) y los documentos de la Experiencia 1 actualizados en [docs/experiencia1](docs/experiencia1/README.md). La relación entre cada caso del plan de pruebas y su evidencia está en [docs/TRAZABILIDAD_PRUEBAS.md](docs/TRAZABILIDAD_PRUEBAS.md).
 
 ---
 
@@ -52,7 +52,7 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 | Event-carried state transfer | Cada evento lleva sus destinatarios (nombre, correo y motivo), así la función no consulta a otros servicios. |
 | Serverless (FaaS) | `fn-notificaciones` es una Azure Function en Java 21 con disparador de Service Bus: escala a cero y solo cobra por ejecución. |
 | Resiliencia | Las llamadas internas usan timeouts (3 s y 10 s) y un reintento en las lecturas; si un servicio no responde se informa un 503 claro. |
-| Multiempresa | Cada consulta se filtra por `EMPRESA_ID`. El Coordinador solo ve su sucursal y el Empleado solo su propia ficha. |
+| Multiempresa | Cada consulta se filtra por `EMPRESA_ID`. El Coordinador solo ve su sucursal (y registra o edita ahí fichas con rol Empleado) y el Empleado solo su propia ficha. |
 | IDaaS | Entra autentica a la persona. Su ficha, su rol y su empresa se guardan en Oracle (`EMP.EMPLEADO`). |
 
 ## Estructura del repositorio
