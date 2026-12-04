@@ -48,25 +48,40 @@ ms-empleados ─(outbox)─► Service Bus · tópico eventos-empleados ─┬�
 |---|---|---|---|
 | ms-organizacion | 58 | 77,6 % (antes 66,5 %) | 63,1 % |
 | ms-empleados | 67 | 75,2 % | 63,0 % |
-| ms-turnos | 78 | 81,2 % | 68,3 % |
+| ms-turnos | 79 | 81,3 % | 68,3 % |
 | ms-asignacion | 30 | 80,0 % | 70,1 % |
 | ms-reportes | 19 | 89,0 % | 74,3 % |
 | fn-notificaciones (nuevo) | 14 | 74,9 % | 69,1 % |
 | Frontend | 21 (Vitest) + 2 (Playwright, Pixel 5 · 360 px) | — | — |
 
-- **Caja blanca:** 266 pruebas JUnit 5 con JaCoCo en el CI; todos los componentes sobre 70 % de líneas.
+- **Caja blanca:** 267 pruebas JUnit 5 con JaCoCo en el CI; todos los componentes sobre 70 % de líneas.
 - **Caja gris:** Playwright monta la página real de Mis turnos con datos de QA (CP-11); MockMvc ejercita la cadena de seguridad real con JWT simulados.
-- **Caja negra:** colección Newman contra el API Gateway de QA (salud, CP-01, CP-02, CP-03 y CP-13) y escaneo pasivo OWASP ZAP después de cada despliegue (`regresion-qa.yml`).
+- **Caja negra:** colección Newman contra el API Gateway de QA (salud, CP-01, CP-03, CP-13 y CP-34) y escaneo pasivo OWASP ZAP después de cada despliegue (`regresion-qa.yml`).
 
 El detalle está en el [informe de control de calidad](gestion/README.md).
+
+### Retroalimentación de la semana 6: trazabilidad de las pruebas
+
+El docente pidió ordenar la relación entre los casos del plan de pruebas y las pruebas automatizadas (por ejemplo, CP-28 y CP-29
+se usaban en pruebas de solicitudes y de doble aprobación) e indicar qué se verificó y con qué evidencia. Se hizo lo siguiente:
+
+- Se revisaron todas las pruebas: **44** cambiaron su identificador para nombrar el caso que realmente cubren, y las 14 solicitudes de
+  permisos de la colección Newman también.
+- Dos casos nuevos en el plan: **CP-33** (doble aprobación entre sucursales) y **CP-34** (permisos por rol en cada recurso).
+- La revisión encontró que un rechazo sin motivo respondía 422 y CP-29 espera **400**; se corrigió (`RechazoRequest`).
+- [`docs/TRAZABILIDAD_PRUEBAS.md`](TRAZABILIDAD_PRUEBAS.md) muestra, para cada uno de los 34 casos, la prueba que lo cubre, la evidencia
+  en QA, qué falta y su estado: 19 **Aprobados**, 14 **Parciales** (por ejemplo CP-28: falta revisar en QA el correo con el motivo) y
+  1 **Pendiente** (CP-12, carga con JMeter).
 
 ## Documentos actualizados en esta entrega
 
 - [`docs/gestion`](gestion/README.md): informe de gestión del Sprint 3 (plan de gestión de cambios con su registro, verificación del alcance, cronograma con Gantt y tablero Kanban) e informe de control de calidad (caja blanca, gris y negra).
-- [`docs/experiencia1`](experiencia1/README.md): los 5 documentos de la Experiencia 1 en versión 5.
+- [`docs/experiencia1`](experiencia1/README.md): los 5 documentos de la Experiencia 1 en versión 5 (el plan de pruebas incluye la matriz de trazabilidad y los casos CP-33 y CP-34).
+- [`docs/TRAZABILIDAD_PRUEBAS.md`](TRAZABILIDAD_PRUEBAS.md): matriz de trazabilidad entre el plan de pruebas y la evidencia.
 - [`README.md`](../README.md), [`CHANGELOG.md`](../CHANGELOG.md) y [`pruebas/README.md`](../pruebas/README.md).
 
 ## Pendiente para el Sprint 4 (semana 8)
 
-Pruebas de rendimiento con JMeter (CP-12), contraste final del algoritmo con los datos anonimizados del piloto (CP-05),
+Cerrar los casos en Parcial con el recorrido en QA y la evidencia de los buzones, completar CP-30 (excluir a quien registró
+«no puede»), pruebas de rendimiento con JMeter (CP-12), contraste final del algoritmo con los datos anonimizados del piloto (CP-05),
 usabilidad con el equipo piloto (UAT), afinar la política de seguridad de contenido (CSP) que pide ZAP y el paso a producción.

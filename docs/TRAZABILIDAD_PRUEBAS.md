@@ -1,0 +1,92 @@
+# Trazabilidad entre el plan de pruebas y la evidencia
+
+Actualizada al 04-12-2026 (versión `v0.4.2`), a partir de la retroalimentación de la semana 6: cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
+
+**Cómo leer esta matriz**
+
+- Cada prueba automatizada empieza su nombre (`@DisplayName` en JUnit, `it(...)` en Vitest, nombre de la solicitud en Newman) con el caso que cubre, por ejemplo `CP-29: rechazar sin motivo responde 400…`. Las que validan una regla sin caso propio en el plan llevan la funcionalidad (`F1`, `F2`, `F10`).
+- **Aprobado:** cada resultado esperado del plan tiene evidencia (prueba automatizada o revisión en QA).
+- **Parcial:** una parte está verificada; la columna *Qué falta* dice exactamente qué.
+- **Pendiente:** el caso no se ha ejecutado.
+
+Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
+
+| Caso | Escenario | Evidencia automatizada | Evidencia en QA | Qué falta | Estado |
+|---|---|---|---|---|---|
+| CP-01 | Acceso sin token, con token vencido o de otro emisor | MockMvc en los 5 servicios: «CP-01: sin token…» (Sucursal, Empresa, Empleado, ConfigTurno, Reemplazo, Propuesta y Reporte ControllerTest) | Newman, carpeta «Sin token»: 9 rutas sin token y 1 token falsificado → 401 (Regresión QA #3) | Repetir con un token vencido real y revisar que la solicitud no llegue al log del microservicio | **Parcial** |
+| CP-02 | Empleado intenta aprobar un reemplazo | ReemplazoControllerTest › «CP-02: un Empleado no puede aprobar reemplazos (403)» | — | Comprobar en QA, con empleado.demo, que la pantalla no muestra «Aprobar» y que la solicitud sigue pendiente | **Parcial** |
+| CP-03 | Coordinador consulta datos de otra sucursal o empresa | EmpleadoServiceTest, SucursalServiceTest, EquipoServiceTest, ReporteServiceTest, ConfigTurnoServiceTest, DisponibilidadServiceTest y PropuestaServiceTest («CP-03: …»): otra sucursal → lista filtrada o 404; otra empresa → 404 | Newman, carpeta «Coordinador»: se omite mientras no estén los secretos QA_* | — | **Aprobado** |
+| CP-04 | No hay turnos en feriados ni días especiales | AsignadorEquitativoTest y PropuestaServiceTest «CP-04…» / «CP-04 y CP-32…» | — | — | **Aprobado** |
+| CP-05 | Contraste del algoritmo con 6 meses históricos | ContrasteHistoricoTest «CP-05 (preliminar)» con datos sustitutos: desviación máxima 0,55; CalculadoraEquidadTest (fórmula de la cuota) | — | Contraste final con los datos anonimizados del piloto | **Parcial** |
+| CP-06 | Ingreso a la rotación a mitad de período | AsignadorEquitativoTest «CP-06…» | — | — | **Aprobado** |
+| CP-07 | Editar la propuesta y publicar el calendario | PropuestaServiceTest (ajuste manual), CalendarioServiceTest (versión 1, historial y TurnoPublicado una sola vez), PublicadorOutboxTest | Calendarios publicados en QA desde S6 | — | **Aprobado** |
+| CP-08 | Aprobar un reemplazo y contabilizar a quien cubrió | ReemplazoServiceTest «CP-08: el coordinador de destino aprueba…», ReemplazoTest «CP-08: un reemplazo interno queda APROBADO…», CalculadoraEquidadTest «CP-08: un reemplazo suma el turno a quien lo cubrió…», ProcesadorEventosTest y RedactorTest (correos) | Evento sintético en Service Bus (CP-16): 2 correos enviados a los 27 s | Recorrido completo en QA con las cuentas demo y revisión del buzón de prueba | **Parcial** |
+| CP-09 | Trasladar a un empleado de sucursal | EmpleadoServiceTest, LiberacionYReasignacionTest, ProcesadorEventosEmpleadosTest y RedactorTest («CP-09: …») | — | Comprobar en QA que Reportes conserva el acumulado anterior al traslado | **Parcial** |
+| CP-10 | Exportar el reporte mensual a Excel | ExportadorExcelTest | Descarga en QA (v0.3.0) | — | **Aprobado** |
+| CP-11 | Mis turnos en un celular de 360 px | Playwright (Pixel 5, 360 × 800) «CP-11…»; misTurnos.test.ts | — | Repetir en un celular real (Android e iPhone) | **Parcial** |
+| CP-12 | Carga de 50 usuarios concurrentes | — | — | Plan JMeter (S8) | **Pendiente** |
+| CP-13 | Empleado intenta crear un equipo | EquipoControllerTest «CP-13: el Empleado no puede crear un equipo (403) y el equipo no se crea» | Newman, carpeta «Empleado»: se omite mientras no estén los secretos QA_* | Comprobar en QA que el menú no muestra «Crear equipo» al Empleado | **Parcial** |
+| CP-14 | La generación respeta la indisponibilidad | AsignadorEquitativoTest, PropuestaServiceTest y DisponibilidadServiceTest («CP-14: …») | — | — | **Aprobado** |
+| CP-15 | Exclusión de trabajadores desactivados | AsignadorEquitativoTest, EmpleadoServiceTest (desactivar y directorio solo con activos), LiberacionYReasignacionTest, ResolutorContextoTest y RedactorTest («CP-15: …») | — | Comprobar en QA que el reporte de meses anteriores conserva su historial | **Parcial** |
+| CP-16 | Un evento repetido no duplica las notificaciones | ProcesadorEventosTest «CP-16…» | Azure: el mismo evento 4 veces → 1 procesamiento, 1 registro de idempotencia, 0 mensajes en dead-letter (02-12-2026) | Evidencia del buzón: que llegó un solo correo | **Parcial** |
+| CP-17 | Administrador crea un equipo | EquipoServiceTest «CP-17…» | — | — | **Aprobado** |
+| CP-18 | No se duplica un equipo | EquipoServiceTest «CP-18…» (409 con el mensaje que muestra la pantalla) | — | — | **Aprobado** |
+| CP-19 | Asignar el coordinador de un equipo | EquipoServiceTest «CP-19…» (3 pruebas) | — | — | **Aprobado** |
+| CP-20 | Registrar un empleado con datos válidos | EmpleadoControllerTest y EmpleadoServiceTest «CP-20…» (201, RUT normalizado, EmpleadoRegistrado) | — | Prueba automatizada de la invitación de Entra (hoy solo se ve en QA). Ajuste: el registro lo hace el Administrador; el Coordinador recibe 403 (CP-34) | **Parcial** |
+| CP-21 | Campos obligatorios al registrar | EmpleadoControllerTest y validaciones.test.ts «CP-21 y CP-22…» | — | — | **Aprobado** |
+| CP-22 | RUT con dígito verificador inválido | EmpleadoControllerTest y validaciones.test.ts «CP-21 y CP-22…» | — | — | **Aprobado** |
+| CP-23 | RUT repetido en la empresa | EmpleadoServiceTest «CP-23…» | — | — | **Aprobado** |
+| CP-24 | Editar los datos de un empleado | — | Revisión manual en QA (semana 5) | Prueba automatizada de la auditoría | **Parcial** |
+| CP-25 | Crear la configuración de un turno | ConfigTurnoServiceTest «CP-25…» | — | — | **Aprobado** |
+| CP-26 | Personas por turno fuera de rango | ConfigTurnoControllerTest «CP-26…» (0 y 21 → 400); turnos.test.ts | — | — | **Aprobado** |
+| CP-27 | Turno duplicado del mismo día y hora | ConfigTurnoControllerTest y ConfigTurnoServiceTest «CP-27…» | — | — | **Aprobado** |
+| CP-28 | Coordinador rechaza un reemplazo con motivo | ReemplazoServiceTest «CP-28: rechazar deja el turno con la solicitante y publica ReemplazoRechazado con el motivo»; RedactorTest «CP-08 y CP-28…» (correo con el motivo) | — | Revisar en QA el correo que recibe la solicitante | **Parcial** |
+| CP-29 | No se puede rechazar sin motivo | ReemplazoControllerTest «CP-29: rechazar sin motivo responde 400…» (nueva en S7); ReemplazoTest «CP-29: el rechazo exige motivo» | — | Prueba automatizada del botón deshabilitado (hoy verificado en el código de Reemplazos.tsx) | **Parcial** |
+| CP-30 | Solo se ofrecen reemplazantes disponibles | ReemplazoServiceTest «CP-30: el reemplazante debe estar activo y no tener otro turno que se cruce ese día» (422 y 409) | — | Excluir a quien registró «no puede» ese día y responder 422 «Reemplazante no disponible»; filtrar la lista por disponibilidad (S8) | **Parcial** |
+| CP-31 | Hora de cierre anterior a la apertura | SucursalServiceTest, SucursalControllerTest y validaciones.test.ts «CP-31…» | — | — | **Aprobado** |
+| CP-32 | Día especial solo de su sucursal | FeriadoServiceTest y PropuestaServiceTest «CP-32…» | — | — | **Aprobado** |
+| CP-33 | Reemplazo entre sucursales con doble aprobación (nuevo) | ReemplazoTest y ReemplazoServiceTest «CP-33: …» (5 pruebas); reemplazos.test.ts (3) | — | Recorrido en QA con dos coordinadores | **Aprobado** |
+| CP-34 | Permisos por rol en cada recurso (nuevo) | MockMvc «CP-34: …» en los 5 microservicios (8 pruebas) | Newman, carpetas por rol: se omiten mientras no estén los secretos QA_* | — | **Aprobado** |
+
+## Identificadores corregidos
+
+| Antes | Qué prueba en realidad | Ahora |
+|---|---|---|
+| CP-28 | Solicitud de reemplazo, aprobación de un reemplazo interno y directorio para elegir reemplazante | CP-08, CP-15 y F10 |
+| CP-29 | Doble aprobación entre sucursales y bandejas de ambos coordinadores | CP-33 (nuevo) |
+| CP-30 | Rechazo con motivo, rechazo sin motivo y rechazo final en la doble aprobación | CP-28, CP-29 y CP-33 |
+| CP-31 (ms-reportes) | El turno reemplazado suma a quien lo cubrió | CP-08 |
+| CP-13 | El Coordinador solo ve su sucursal (6 pruebas) | CP-03 |
+| CP-02 | Permisos por rol fuera de los reemplazos (pruebas y 14 solicitudes de Newman) | CP-34 (nuevo) |
+| CP-14 y CP-01 | Acceso de un empleado desactivado; contexto resuelto desde el token | CP-15 y F1 |
+| CP-17 | Registro de una sucursal | F2 |
+| CP-26 (frontend) | Hora de cierre anterior a la apertura | CP-31 |
+| Sin caso | 401 sin token en ms-empleados, ms-reportes y reemplazos; 403 del Empleado en propuestas, calendarios y configuración | CP-01 y CP-34 |
+
+## Casos agregados al plan
+
+### CP-33 · Reemplazo entre sucursales con doble aprobación
+
+- **Requisito:** F10 · Reglas (retroalimentación de la semana 4)
+- **Precondiciones:** emp.qa1 (Centro) asignado el viernes 4; emp.maipu1 (Maipú) disponible. coord.centro y coord.maipu con sesión iniciada.
+- **Pasos:** 1. emp.qa1 pide que emp.maipu1 lo cubra. 2. coord.centro aprueba. 3. Revisar el calendario y la bandeja de coord.maipu. 4. coord.maipu aprueba (o rechaza con motivo).
+- **Resultado esperado:** Tras el paso 2 la solicitud queda en Aprobación parcial y el turno sigue con emp.qa1; ambos coordinadores la ven en su bandeja. Con la segunda aprobación queda Aprobado y el turno pasa a emp.maipu1; si uno rechaza, el rechazo es final. Nadie decide su propio reemplazo ni el mismo coordinador decide los dos lados.
+
+### CP-34 · Permisos por rol en cada recurso
+
+- **Requisito:** F1 · Permisos
+- **Precondiciones:** Cuentas con rol Coordinador y Empleado de la empresa 1.
+- **Pasos:** 1. Con el Coordinador: crear una sucursal, editar la empresa y registrar un empleado. 2. Con el Empleado: listar empleados, ver reportes, configurar turnos, generar una propuesta y publicar un calendario.
+- **Resultado esperado:** Todas las operaciones responden 403 y no cambian datos. El Empleado sí puede ver sus turnos y el directorio para elegir reemplazante.
+
+## Corrección encontrada al revisar la trazabilidad
+
+CP-29 espera que un rechazo sin motivo responda **400**; la API respondía 422. Desde `v0.4.2` el motivo se valida al recibir la solicitud (`RechazoRequest`) y lo comprueba `ReemplazoControllerTest › CP-29: rechazar sin motivo responde 400 y la solicitud no se toca`.
+
+## Cómo comprobarlo
+
+```bash
+# Cantidad de pruebas por caso en un microservicio
+cd services/ms-turnos
+grep -rho 'DisplayName("CP-[0-9]*' src/test | sort | uniq -c
+```

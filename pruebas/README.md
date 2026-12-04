@@ -19,3 +19,5 @@ newman run pruebas/newman/TurnoJusto_permisos_QA.postman_collection.json -e prue
 
 Sin credenciales, las carpetas *Empleado* y *Coordinador* se omiten. Las credenciales de las cuentas demo se guardan
 como secretos de GitHub (`QA_CLAVE_EMPLEADO`, `QA_CLAVE_COORDINADOR`) y nunca en el repositorio.
+
+La relación entre cada caso del plan de pruebas y la prueba que lo cubre está en [`docs/TRAZABILIDAD_PRUEBAS.md`](../docs/TRAZABILIDAD_PRUEBAS.md). Cada prueba empieza su nombre con el caso (por ejemplo `CP-29: …`).

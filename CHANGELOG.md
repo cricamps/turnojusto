@@ -3,6 +3,13 @@
 Cada sprint se integra en `main`, pasa el CI y queda etiquetado. Las etiquetas son los respaldos del código de cada
 avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa semana.
 
+## v0.4.2 · trazabilidad de las pruebas (04-12-2026)
+Retroalimentación de la semana 6.
+- Cada prueba automatizada nombra el caso del plan que cubre (44 pruebas y 14 solicitudes de Newman corregidas).
+- Casos nuevos del plan de pruebas: CP-33 (doble aprobación entre sucursales) y CP-34 (permisos por rol).
+- `docs/TRAZABILIDAD_PRUEBAS.md`: evidencia, qué falta y estado (Aprobado, Parcial o Pendiente) de los 34 casos.
+- Corrección: rechazar un reemplazo sin motivo responde 400 (antes 422), como espera CP-29.
+
 ## v0.4.1 · ahorro de créditos en QA (03-12-2026)
 - Los microservicios corren en Fargate Spot y se apagan de 23:00 a 08:00 (Application Auto Scaling), en `infra/aws/costos.tf`.
 - Un despliegue no vuelve a encender QA de noche; la Regresión QA se omite si QA está apagado.

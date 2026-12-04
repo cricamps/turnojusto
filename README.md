@@ -6,7 +6,7 @@ Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · 
 
 > **Sistema en línea:** https://turnojusto.xkcx.cl · **API:** Amazon API Gateway (ver la salida del workflow *Despliegue QA*)
 >
-> **Estado: Sprint 3 (semana 7) · versión `v0.4.0`.** Las 11 funcionalidades están desplegadas: cinco microservicios en AWS ECS Fargate, la función `fn-notificaciones` en Azure Functions con Azure Service Bus, y el frontend en turnojusto.xkcx.cl. El detalle está en [docs/AVANCE_SPRINT3.md](docs/AVANCE_SPRINT3.md) (sprints anteriores: [1](docs/AVANCE_SPRINT1.md) y [2](docs/AVANCE_SPRINT2.md)). La gestión del proyecto (cambios, alcance, cronograma y calidad) está en [docs/gestion](docs/gestion/README.md) y los documentos de la Experiencia 1 actualizados en [docs/experiencia1](docs/experiencia1/README.md).
+> **Estado: Sprint 3 (semana 7) · versión `v0.4.2`.** Las 11 funcionalidades están desplegadas: cinco microservicios en AWS ECS Fargate, la función `fn-notificaciones` en Azure Functions con Azure Service Bus, y el frontend en turnojusto.xkcx.cl. El detalle está en [docs/AVANCE_SPRINT3.md](docs/AVANCE_SPRINT3.md) (sprints anteriores: [1](docs/AVANCE_SPRINT1.md) y [2](docs/AVANCE_SPRINT2.md)). La gestión del proyecto (cambios, alcance, cronograma y calidad) está en [docs/gestion](docs/gestion/README.md) y los documentos de la Experiencia 1 actualizados en [docs/experiencia1](docs/experiencia1/README.md). La relación entre cada caso del plan de pruebas y su evidencia está en [docs/TRAZABILIDAD_PRUEBAS.md](docs/TRAZABILIDAD_PRUEBAS.md).
 
 ---
 
