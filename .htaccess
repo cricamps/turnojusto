@@ -1,0 +1,27 @@
+# TurnoJusto · SPA en cPanel (turnojusto.xkcx.cl)
+# Fuerza HTTPS y envía cualquier ruta del enrutador de React a index.html.
+Options -Indexes
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2?|svg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "(index\.html|config\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # D-07 (ZAP 10020, clickjacking): la SPA solo se puede enmarcar a sí misma. SAMEORIGIN y no DENY
+  # porque MSAL renueva el token en un iframe oculto que carga la propia URL de redirección.
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  # ZAP 10063: la aplicación no usa cámara, micrófono, ubicación ni pagos.
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+</IfModule>
