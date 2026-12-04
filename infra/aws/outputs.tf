@@ -25,3 +25,11 @@ output "url_web_publica" {
   description = "URL pública de revisión (cPanel)"
   value       = var.url_web_publica
 }
+
+output "ahorro" {
+  description = "Configuración de ahorro de créditos"
+  value = {
+    capacidad        = var.fargate_spot ? "FARGATE_SPOT" : "FARGATE"
+    apagado_nocturno = var.apagado_nocturno ? "${var.hora_apagado}:00 a ${var.hora_encendido}:00 (${var.zona_horaria})" : "desactivado"
+  }
+}

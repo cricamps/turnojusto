@@ -1,6 +1,7 @@
 # Operación de QA en AWS Academy: los créditos del Learner Lab son limitados, así que los 5
 # microservicios se bajan a 0 contenedores cuando nadie revisa el sistema y se vuelven a subir antes
 # de una revisión (unos 3 minutos). La infraestructura (ALB, API Gateway, ECR, Secrets Manager) no se toca.
+# Además, infra/aws/costos.tf apaga QA todas las noches (23:00 a 08:00, hora de Chile) sin intervención.
 name: Pausar o reanudar QA
 
 on:
@@ -35,6 +36,11 @@ jobs:
           N=$([ "${{ inputs.accion }}" = "pausar" ] && echo 0 || echo 1)
           CLUSTER=$(aws ecs list-clusters --query "clusterArns[?contains(@, 'turnojusto')]|[0]" --output text)
           for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
+            # Con el apagado nocturno activo, los límites de Application Auto Scaling acompañan la pausa
+            # (la acción programada de las 08:00 vuelve a encender QA aunque se haya pausado a mano).
+            aws application-autoscaling register-scalable-target --service-namespace ecs \
+              --scalable-dimension ecs:service:DesiredCount --resource-id "service/${CLUSTER##*/}/$s" \
+              --min-capacity "$N" --max-capacity "$N" 2>/dev/null || true
             aws ecs update-service --cluster "$CLUSTER" --service "$s" --desired-count "$N" --query 'service.[serviceName,desiredCount]' --output text
           done
           if [ "$N" = "1" ]; then

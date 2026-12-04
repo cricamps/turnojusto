@@ -19,9 +19,28 @@ env:
   WEB: ${{ vars.QA_WEB_URL || 'https://turnojusto.xkcx.cl' }}
 
 jobs:
+  estado:
+    name: ¿QA está encendido?
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      activo: ${{ steps.salud.outputs.activo }}
+    steps:
+      - id: salud
+        run: |
+          # QA se apaga de noche y se puede pausar para ahorrar créditos: en ese caso no se ejecuta la regresión.
+          for i in $(seq 1 8); do
+            c=$(curl -s -o /dev/null -w "%{http_code}" "${API}/organizacion/actuator/health")
+            [ "$c" = "200" ] && { echo "activo=true" >> "$GITHUB_OUTPUT"; exit 0; }
+            sleep 15
+          done
+          echo "activo=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::QA está apagado (horario nocturno o pausa): se omite la regresión."
+
   newman:
     name: Newman · permisos y salud
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    needs: estado
+    if: needs.estado.outputs.activo == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +73,8 @@ jobs:
 
   zap:
     name: OWASP ZAP · escaneo pasivo
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    needs: estado
+    if: needs.estado.outputs.activo == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

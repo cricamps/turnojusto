@@ -97,3 +97,34 @@ variable "servicebus_conexion" {
   default     = ""
   sensitive   = true
 }
+
+# ---- Ahorro de créditos del Learner Lab (costos.tf) ----
+variable "fargate_spot" {
+  description = "Ejecutar los microservicios en Fargate Spot (hasta 70 % más barato; AWS puede reemplazar un contenedor con 2 minutos de aviso)"
+  type        = bool
+  default     = true
+}
+
+variable "apagado_nocturno" {
+  description = "Bajar los microservicios a 0 contenedores de noche y subirlos en la mañana (Application Auto Scaling)"
+  type        = bool
+  default     = true
+}
+
+variable "hora_apagado" {
+  description = "Hora (0-23) en que QA se apaga"
+  type        = number
+  default     = 23
+}
+
+variable "hora_encendido" {
+  description = "Hora (0-23) en que QA se enciende"
+  type        = number
+  default     = 8
+}
+
+variable "zona_horaria" {
+  description = "Zona horaria de los horarios de apagado y encendido"
+  type        = string
+  default     = "America/Santiago"
+}

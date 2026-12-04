@@ -255,7 +255,18 @@ resource "aws_ecs_service" "servicio" {
   cluster         = aws_ecs_cluster.principal.id
   task_definition = aws_ecs_task_definition.servicio[each.key].arn
   desired_count   = 1
-  launch_type     = "FARGATE"
+  # Ahorro de créditos (costos.tf): con Fargate Spot el servicio usa una estrategia de capacidad en vez
+  # del tipo de lanzamiento. Si el Learner Lab no permitiera Spot, TJ_FARGATE_SPOT=false vuelve a FARGATE.
+  launch_type = var.fargate_spot ? null : "FARGATE"
+  dynamic "capacity_provider_strategy" {
+    for_each = var.fargate_spot ? [1] : []
+    content {
+      capacity_provider = "FARGATE_SPOT"
+      weight            = 1
+    }
+  }
+  # Necesario para que el cambio de capacidad se aplique sin recrear el servicio.
+  force_new_deployment = true
 
   deployment_minimum_healthy_percent = 0
   deployment_maximum_percent         = 200
@@ -277,7 +288,13 @@ resource "aws_ecs_service" "servicio" {
   }
   health_check_grace_period_seconds = 240
 
-  depends_on = [aws_lb_listener.servicio]
+  depends_on = [aws_lb_listener.servicio, aws_ecs_cluster_capacity_providers.principal]
 
   wait_for_steady_state = false
+
+  # La cantidad de contenedores la manejan el apagado nocturno (costos.tf) y el workflow
+  # "Pausar o reanudar QA": un despliegue no debe volver a encender QA de noche.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
 }

@@ -133,7 +133,8 @@ El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|emplea
 | `CI` | En cada push y pull request | Corre `mvn verify` en cada microservicio (pruebas JUnit 5 + Mockito y cobertura JaCoCo), luego Vitest y el build del frontend, y al final `terraform validate`. |
 | `Despliegue QA` | En cada push a `main`, o de forma manual | Aplica Terraform, construye y publica las imágenes en ECR con el SHA del commit, actualiza ECS y publica la SPA en la rama `web`, que el cPanel de turnojusto.xkcx.cl descarga cada 5 minutos. |
 | `Despliegue fn-notificaciones` | En cada push a `main` que cambia la función | Compila y prueba la función, guarda el paquete y, con `AZURE_CREDENTIALS`, la publica en la Function App (Flex Consumption). |
-| `Regresión QA` | Al terminar *Despliegue QA* y los días hábiles | Corre la colección Newman de permisos y salud contra QA y el escaneo pasivo de OWASP ZAP. |
+| `Regresión QA` | Al terminar *Despliegue QA* y los días hábiles | Corre la colección Newman de permisos y salud contra QA y el escaneo pasivo de OWASP ZAP. Si QA está apagado, se omite. |
+| `Pausar o reanudar QA` | Manual | Baja los 5 microservicios a 0 contenedores o los vuelve a 1. |
 
 ### Configuración del repositorio (Settings → Secrets and variables → Actions)
 
@@ -148,6 +149,7 @@ El contrato OpenAPI 3 de cada servicio se publica en `<API>/{organizacion|emplea
 | Secreto y variable | `QA_CLAVE_EMPLEADO`, `QA_CLAVE_COORDINADOR`, `QA_USUARIO_EMPLEADO`, `QA_USUARIO_COORDINADOR` | Cuentas demo para la colección Newman (opcional). |
 | Variable | `TJ_DB_URL` | URL JDBC TLS de la Autonomous Database. |
 | Variable | `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_SCOPE` | Datos del registro de la app en Entra. |
+| Variable (opcional) | `TJ_FARGATE_SPOT`, `TJ_APAGADO_NOCTURNO` | `true` por defecto. Con `false` se vuelve a Fargate normal o se desactiva el apagado nocturno (ver *Ahorro de créditos*). |
 
 > En AWS Academy los contenedores de ECS se detienen al terminar la sesión del Learner Lab y vuelven a iniciarse en la sesión siguiente. Para revisar el sistema hay que iniciar el lab y, si las credenciales cambiaron, actualizar `AWS_CREDENCIALES` y volver a ejecutar *Despliegue QA*.
 
@@ -173,3 +175,20 @@ La política de la organización (SCP) del Learner Lab deniega tres piezas del d
 | AWS Cloud Map (`turnojusto.local`) | `servicediscovery:CreatePrivateDnsNamespace` no autorizado | ALB interno con un listener y un grupo de destino por microservicio |
 | S3 + CloudFront para la SPA | `s3:GetBucketObjectLockConfiguration` y `cloudfront:CreateOriginAccessControl` con *explicit deny* | Hosting HTTPS en `turnojusto.xkcx.cl` (cPanel) alimentado por la rama `web` |
 | VPC Link en todas las subredes | La zona `use1-az3` no admite VPC Link | Las subredes se filtran por AZ ID (`zonas_permitidas`) |
+
+## Ahorro de créditos de AWS Academy
+
+El Learner Lab tiene un presupuesto fijo de US$ 50. Con los 5 contenedores encendidos todo el día el gasto era de
+unos US$ 4,3 diarios (Fargate ~3,0, IP públicas ~0,6, ALB ~0,55, el resto ~0,15). `infra/aws/costos.tf` lo reduce sin
+cambiar la arquitectura:
+
+| Medida | Cómo | Efecto estimado |
+|---|---|---|
+| Fargate Spot | Estrategia de capacidad `FARGATE_SPOT` en los servicios de ECS | Cómputo hasta 70 % más barato; si AWS reclama la capacidad, ECS levanta otro contenedor |
+| Apagado nocturno | Acciones programadas de Application Auto Scaling: 0 contenedores a las 23:00 y 1 a las 08:00 (hora de Chile) | Sin cómputo ni IP públicas 9 horas al día |
+| Pausa manual | Workflow *Pausar o reanudar QA* | Solo queda el costo fijo (~US$ 0,7 al día) |
+
+Con las dos primeras el gasto baja a unos US$ 1,6 al día. Un despliegue no vuelve a encender QA de noche
+(`ignore_changes = [desired_count]`): la versión nueva arranca con el próximo encendido. Para revisar fuera de
+horario, ejecutar *Pausar o reanudar QA → reanudar* (unos 3 minutos). El balanceador interno se mantiene porque Cloud
+Map, la alternativa sin costo fijo, está bloqueado en el lab.

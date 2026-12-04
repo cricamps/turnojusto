@@ -3,6 +3,11 @@
 Cada sprint se integra en `main`, pasa el CI y queda etiquetado. Las etiquetas son los respaldos del código de cada
 avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa semana.
 
+## v0.4.1 · ahorro de créditos en QA (03-12-2026)
+- Los microservicios corren en Fargate Spot y se apagan de 23:00 a 08:00 (Application Auto Scaling), en `infra/aws/costos.tf`.
+- Un despliegue no vuelve a encender QA de noche; la Regresión QA se omite si QA está apagado.
+- Variables `TJ_FARGATE_SPOT` y `TJ_APAGADO_NOCTURNO` para desactivar cada medida sin tocar código.
+
 ## v0.4.0 · Sprint 3 · semana 7 (02-12-2026)
 
 **Nuevo**
