@@ -53,7 +53,7 @@ class CalendarioControllerTest {
     }
 
     @Test
-    @DisplayName("Un Empleado no publica calendarios (403)")
+    @DisplayName("CP-34: un Empleado no publica calendarios (403)")
     void empleadoNoPublica() throws Exception {
         comoRol(Rol.EMPLEADO);
         mvc.perform(post("/api/v1/calendarios").with(jwt()).contentType(MediaType.APPLICATION_JSON).content(PUBLICACION))

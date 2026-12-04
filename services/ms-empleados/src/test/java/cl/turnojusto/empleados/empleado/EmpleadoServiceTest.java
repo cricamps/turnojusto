@@ -101,7 +101,7 @@ class EmpleadoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-13: el Coordinador solo busca en su sucursal aunque pida otra")
+    @DisplayName("CP-03: el Coordinador solo busca en su sucursal aunque pida otra")
     void coordinadorQuedaEnSuSucursal() {
         when(empleados.findAll(any(org.springframework.data.jpa.domain.Specification.class),
                 any(org.springframework.data.domain.Pageable.class)))
@@ -111,14 +111,14 @@ class EmpleadoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-02: el Empleado no puede listar empleados")
+    @DisplayName("CP-34: el Empleado no puede listar empleados")
     void empleadoNoLista() {
         assertThatThrownBy(() -> servicio.buscar(EMPL, null, null, null, null, 0, 20))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    @DisplayName("CP-13: un Coordinador no ve fichas de otra sucursal (responde 404)")
+    @DisplayName("CP-03: un Coordinador no ve fichas de otra sucursal (responde 404)")
     void coordinadorNoVeOtraSucursal() {
         Empleado otro = new Empleado(1000L, 1002L, 2003L, "11111111-1", "B", "C", "b@demo.cl",
                 LocalDate.of(2026, 1, 1), Rol.EMPLEADO);
@@ -243,7 +243,7 @@ class EmpleadoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-28: el directorio muestra solo nombre, sucursal y equipo de las personas activas, filtrable por sucursal")
+    @DisplayName("CP-15: el directorio para elegir reemplazante muestra solo personas activas (nombre, sucursal y equipo)")
     void directorio() {
         Empleado otra = new Empleado(1000L, 1002L, 2003L, "11111111-1", "Bea", "Soto", "b@demo.cl",
                 LocalDate.of(2026, 1, 1), Rol.EMPLEADO);

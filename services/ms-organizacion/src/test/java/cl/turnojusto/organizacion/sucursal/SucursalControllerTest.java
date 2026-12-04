@@ -65,7 +65,7 @@ class SucursalControllerTest {
     }
 
     @Test
-    @DisplayName("CP-02: el Coordinador no puede crear sucursales")
+    @DisplayName("CP-34: el Coordinador no puede crear sucursales")
     void coordinadorNoCrea() throws Exception {
         comoRol(Rol.COORDINADOR);
         mvc.perform(post("/api/v1/sucursales").with(jwt()).contentType(MediaType.APPLICATION_JSON).content(CUERPO))

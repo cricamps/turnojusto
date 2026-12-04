@@ -64,7 +64,7 @@ public class EmpleadoService {
                                            EstadoEmpleado estado, int pagina, int tamano) {
         Long sucursalFiltro = sucursalId;
         if (ctx.rol() == Rol.COORDINADOR) {
-            // El Coordinador solo puede ver su propia sucursal (caso CP-13).
+            // El Coordinador solo puede ver su propia sucursal (caso CP-03).
             sucursalFiltro = ctx.sucursalId();
         } else if (ctx.rol() == Rol.EMPLEADO) {
             throw new AccessDeniedException("El rol Empleado no puede listar empleados");

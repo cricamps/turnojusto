@@ -27,6 +27,20 @@ public final class ReemplazoDtos {
                                   Reemplazo.Lado lado, Long version) {
     }
 
+    /**
+     * Rechazo de un coordinador: el motivo es obligatorio (CP-29). Se valida al recibir la solicitud,
+     * así un rechazo sin motivo responde 400 y la solicitud sigue abierta sin tocar la base de datos.
+     */
+    public record RechazoRequest(
+            @NotBlank(message = "Indica el motivo del rechazo")
+            @Size(max = 300, message = "El comentario admite 300 caracteres") String comentario,
+            Reemplazo.Lado lado, Long version) {
+
+        DecisionRequest comoDecision() {
+            return new DecisionRequest(comentario, lado, version);
+        }
+    }
+
     public record ReemplazoResponse(
             Long id, String estado, String tipo, String motivo,
             Long asignacionId, LocalDate fecha, String turno, String horaInicio, String horaFin, Long equipoId,

@@ -1,5 +1,5 @@
 # Regresión contra el ambiente QA (Sprint 3): después de cada despliegue ejecuta la colección Newman
-# de permisos y salud (CP-01, CP-02, CP-03 y CP-13) y el escaneo pasivo de OWASP ZAP sobre la SPA y la API.
+# de permisos y salud (CP-01, CP-03, CP-13 y CP-34) y el escaneo pasivo de OWASP ZAP sobre la SPA y la API.
 name: Regresión QA
 
 on:

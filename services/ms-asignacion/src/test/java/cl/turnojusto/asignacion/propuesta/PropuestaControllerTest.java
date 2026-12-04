@@ -53,7 +53,7 @@ class PropuestaControllerTest {
     }
 
     @Test
-    @DisplayName("Un Empleado no puede generar ni publicar turnos (403)")
+    @DisplayName("CP-34: un Empleado no puede generar ni publicar turnos (403)")
     void empleadoNoGenera() throws Exception {
         comoRol(Rol.EMPLEADO);
         mvc.perform(post("/api/v1/propuestas").with(jwt()).contentType(MediaType.APPLICATION_JSON)

@@ -135,7 +135,7 @@ class EquipoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-13: el Coordinador solo lista los equipos de su sucursal")
+    @DisplayName("CP-03: el Coordinador solo lista los equipos de su sucursal")
     void coordinadorListaSuSucursal() {
         when(equipos.findByEmpresaIdAndSucursalIdOrderByNombreAsc(1000L, 1001L)).thenReturn(List.of(cajas));
         when(coordinaciones.findByEmpresaIdAndVigenteHastaIsNull(1000L)).thenReturn(List.of());

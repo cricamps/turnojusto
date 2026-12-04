@@ -61,7 +61,7 @@ public class Sucursal extends Auditoria {
     }
 
     /**
-     * Actualiza los datos de la sucursal. Valida el horario (CP-26: la hora de cierre debe ser
+     * Actualiza los datos de la sucursal. Valida el horario (CP-31: la hora de cierre debe ser
      * posterior a la de apertura) antes de que llegue a la restricción de la base.
      */
     public void definir(String codigo, String nombre, String direccion, String comuna, String regionCodigo,

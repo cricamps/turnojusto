@@ -70,7 +70,7 @@ class EmpresaControllerTest {
     }
 
     @Test
-    @DisplayName("CP-02: el Coordinador no edita la empresa (403)")
+    @DisplayName("CP-34: el Coordinador no edita la empresa (403)")
     void coordinadorNoEdita() throws Exception {
         comoRol(Rol.COORDINADOR);
         mvc.perform(put("/api/v1/empresa").with(jwt()).contentType(MediaType.APPLICATION_JSON).content(CUERPO))

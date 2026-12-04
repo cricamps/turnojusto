@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TurnoJusto · Permisos y salud (QA)",
-    "description": "CP-01, CP-02, CP-03 y CP-13 contra el API Gateway de QA. Las carpetas por rol se omiten si no hay credenciales de las cuentas demo.",
+    "description": "CP-01, CP-03, CP-13 y CP-34 contra el API Gateway de QA. Las carpetas por rol se omiten si no hay credenciales de las cuentas demo.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -659,14 +659,14 @@
           }
         },
         {
-          "name": "CP-02 · El Empleado no lista empleados",
+          "name": "CP-34 · El Empleado no lista empleados",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Empleado no lista empleados: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Empleado no lista empleados: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -699,14 +699,14 @@
           }
         },
         {
-          "name": "CP-02 · El Empleado no ve reportes",
+          "name": "CP-34 · El Empleado no ve reportes",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Empleado no ve reportes: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Empleado no ve reportes: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -749,14 +749,14 @@
           }
         },
         {
-          "name": "CP-02 · El Empleado no genera propuestas",
+          "name": "CP-34 · El Empleado no genera propuestas",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Empleado no genera propuestas: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Empleado no genera propuestas: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -798,14 +798,14 @@
           }
         },
         {
-          "name": "CP-02 · El Empleado no publica calendarios",
+          "name": "CP-34 · El Empleado no publica calendarios",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Empleado no publica calendarios: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Empleado no publica calendarios: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -966,14 +966,14 @@
           }
         },
         {
-          "name": "CP-02 · El Coordinador no crea sucursales",
+          "name": "CP-34 · El Coordinador no crea sucursales",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Coordinador no crea sucursales: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Coordinador no crea sucursales: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -1015,14 +1015,14 @@
           }
         },
         {
-          "name": "CP-02 · El Coordinador no edita la empresa",
+          "name": "CP-34 · El Coordinador no edita la empresa",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Coordinador no edita la empresa: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Coordinador no edita la empresa: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -1064,14 +1064,14 @@
           }
         },
         {
-          "name": "CP-02 · El Coordinador no registra empleados",
+          "name": "CP-34 · El Coordinador no registra empleados",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-02 · El Coordinador no registra empleados: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Coordinador no registra empleados: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }

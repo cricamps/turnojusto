@@ -11,16 +11,16 @@ const base: Reemplazo = {
 }
 
 describe('F10 · pasos de la doble aprobación', () => {
-  it('CP-29: entre sucursales muestra destino y origen pendientes', () => {
+  it('CP-33: entre sucursales muestra destino y origen pendientes', () => {
     const pasos = pasosAprobacion(base)
     expect(pasos.map((p) => [p.lado, p.estado])).toEqual([['DESTINO', 'PENDIENTE'], ['ORIGEN', 'PENDIENTE']])
   })
 
-  it('CP-28: un reemplazo interno solo pide la decisión de destino', () => {
+  it('CP-33: un reemplazo interno solo pide la decisión de destino', () => {
     expect(pasosAprobacion({ ...base, tipo: 'INTERNO' })).toHaveLength(1)
   })
 
-  it('CP-30: tras un rechazo, la decisión faltante ya no se pide', () => {
+  it('CP-33: tras un rechazo, la decisión faltante ya no se pide', () => {
     const r = { ...base, estado: 'RECHAZADO' as const, decisionDestino: 'RECHAZADO' as const, destinoComentario: 'Sin cobertura' }
     expect(pasosAprobacion(r).map((p) => p.estado)).toEqual(['RECHAZADO', 'NO_SE_PIDE'])
   })

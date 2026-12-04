@@ -2,6 +2,7 @@ package cl.turnojusto.turnos.reemplazo;
 
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.AprobadoResponse;
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.DecisionRequest;
+import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.RechazoRequest;
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.ReemplazoResponse;
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.SolicitudRequest;
 import cl.turnojusto.turnos.seguridad.ContextoActual;
@@ -72,8 +73,8 @@ public class ReemplazoController {
     @PostMapping("/{id}/rechazar")
     @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
     @Operation(summary = "Rechazar con motivo obligatorio; el turno queda con quien lo pidió")
-    public ReemplazoResponse rechazar(@PathVariable Long id, @Valid @RequestBody DecisionRequest req) {
-        return servicio.decidir(ContextoActual.obtener(), id, false, req);
+    public ReemplazoResponse rechazar(@PathVariable Long id, @Valid @RequestBody RechazoRequest req) {
+        return servicio.decidir(ContextoActual.obtener(), id, false, req.comoDecision());
     }
 
     @PostMapping("/{id}/cancelar")

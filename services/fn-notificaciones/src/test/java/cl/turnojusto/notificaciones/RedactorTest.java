@@ -80,7 +80,7 @@ class RedactorTest {
     }
 
     @Test
-    @DisplayName("Aprobado, rechazado (con el motivo del coordinador), parcial, cancelado y vencido")
+    @DisplayName("CP-08 y CP-28: aprobado, rechazado (con el motivo del coordinador), parcial, cancelado y vencido")
     void decisiones() throws Exception {
         assertThat(redactor.redactar("ReemplazoAprobado", json("{" + TURNO + "," + PERSONAS + "}")))
                 .extracting(Correo::asunto).containsExactly(
@@ -101,7 +101,7 @@ class RedactorTest {
     }
 
     @Test
-    @DisplayName("TurnoReasignado avisa a quien recibe el turno liberado")
+    @DisplayName("CP-09: TurnoReasignado avisa a quien recibe el turno liberado")
     void reasignado() throws Exception {
         List<Correo> c = redactor.redactar("TurnoReasignado", json("""
                 {"fecha":"2026-12-18","turno":"Viernes tarde","horaInicio":"17:00","horaFin":"21:00","destinatarios":[
@@ -126,7 +126,7 @@ class RedactorTest {
     }
 
     @Test
-    @DisplayName("La desactivación avisa al coordinador; los textos escapan el HTML")
+    @DisplayName("CP-15: la desactivación avisa al coordinador; los textos escapan el HTML")
     void desactivacionYEscape() throws Exception {
         List<Correo> c = redactor.redactar("EmpleadoDesactivado", json("""
                 {"nombre":"<b>Pepe</b>","fechaDesactivacion":"2026-12-10","destinatarios":[

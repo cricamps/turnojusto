@@ -120,7 +120,7 @@ class ReemplazoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-28: la titular pide un reemplazo interno y se registra ReemplazoSolicitado")
+    @DisplayName("F10: la titular pide un reemplazo interno y se registra ReemplazoSolicitado")
     void solicita() {
         var r = servicio.solicitar(VALENTINA, new SolicitudRequest(7L, 3003L, " Control médico "));
         assertThat(r.estado()).isEqualTo(Reemplazo.SOLICITADO);
@@ -177,7 +177,7 @@ class ReemplazoServiceTest {
     }
 
     @Test
-    @DisplayName("El reemplazante debe estar activo y no tener otro turno que se cruce ese día")
+    @DisplayName("CP-30: el reemplazante debe estar activo y no tener otro turno que se cruce ese día")
     void reemplazanteValido() {
         assertThatThrownBy(() -> servicio.solicitar(VALENTINA, new SolicitudRequest(7L, 9999L, "x")))
                 .isInstanceOf(ReglaNegocioException.class);
@@ -189,7 +189,7 @@ class ReemplazoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-28: el coordinador de destino aprueba; el turno pasa a quien lo cubre y queda en el historial")
+    @DisplayName("CP-08: el coordinador de destino aprueba; el turno pasa a quien lo cubre y queda en el historial")
     void apruebaInterno() {
         guardado(3003L, 1001L);
         var r = servicio.decidir(COORD_CENTRO, 55L, true, null);
@@ -201,7 +201,7 @@ class ReemplazoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-29: entre sucursales, con una sola aprobación el turno sigue con la solicitante")
+    @DisplayName("CP-33: entre sucursales, con una sola aprobación el turno sigue con la solicitante")
     void parcialNoCambiaTurno() {
         guardado(3010L, 1002L);
         var r = servicio.decidir(COORD_CENTRO, 55L, true, null);
@@ -214,7 +214,7 @@ class ReemplazoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-29: el coordinador de origen ve la solicitud en su bandeja y el de destino también")
+    @DisplayName("CP-33: el coordinador de origen ve la solicitud en su bandeja y el de destino también")
     void bandejas() {
         Reemplazo r = guardado(3010L, 1002L);
         when(reemplazos.findTop300ByEmpresaIdOrderByIdDesc(1000L)).thenReturn(List.of(r));
@@ -236,7 +236,7 @@ class ReemplazoServiceTest {
     }
 
     @Test
-    @DisplayName("CP-30: rechazar deja el turno con la solicitante y publica ReemplazoRechazado")
+    @DisplayName("CP-28: rechazar deja el turno con la solicitante y publica ReemplazoRechazado con el motivo")
     void rechaza() {
         guardado(3003L, 1001L);
         var r = servicio.decidir(COORD_CENTRO, 55L, false, new DecisionRequest("Sin cobertura", null, null));

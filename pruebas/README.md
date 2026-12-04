@@ -5,7 +5,7 @@
 | Caja blanca (unitarias y de servicio) | `services/*/src/test` (JUnit 5, Mockito, MockMvc) | Reglas de negocio, permisos por rol en los controladores, algoritmo de equidad, outbox y consumidores de eventos | CI en cada push (`ci.yml`), con cobertura JaCoCo |
 | Caja blanca (función) | `services/fn-notificaciones/src/test` | Redacción de cada correo, idempotencia (CP-16), reintentos y redirección en QA | CI y despliegue de la función |
 | Caja gris (interfaz) | `frontend/e2e` (Playwright, Pixel 5 · 360 px) | Mis turnos en celular (CP-11) con datos de QA en un arnés, sin Entra ni la API | CI en cada push |
-| Caja negra (API en QA) | `pruebas/newman` (colección Postman) | Salud de los 5 microservicios, 401 sin token (CP-01), 403 por rol (CP-02, CP-13) y aislamiento por sucursal (CP-03) | Después de cada despliegue (`regresion-qa.yml`) |
+| Caja negra (API en QA) | `pruebas/newman` (colección Postman) | Salud de los 5 microservicios, 401 sin token (CP-01), 403 por rol (CP-13, CP-34) y aislamiento por sucursal (CP-03) | Después de cada despliegue (`regresion-qa.yml`) |
 | Caja negra (seguridad) | `pruebas/zap/reglas.tsv` | Escaneo pasivo OWASP ZAP de la SPA y la API | Después de cada despliegue y días hábiles |
 
 ## Ejecutar la colección Newman a mano

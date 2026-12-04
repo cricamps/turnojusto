@@ -52,7 +52,7 @@ class SucursalServiceTest {
     }
 
     @Test
-    @DisplayName("CP-17: el Administrador registra una sucursal con código en mayúsculas")
+    @DisplayName("F2: el Administrador registra una sucursal con código en mayúsculas")
     void crea() {
         when(regiones.existsById("CL-RM")).thenReturn(true);
         when(sucursales.save(any(Sucursal.class))).thenAnswer(i -> i.getArgument(0));
@@ -88,7 +88,7 @@ class SucursalServiceTest {
     }
 
     @Test
-    @DisplayName("CP-13: el Coordinador solo ve su sucursal")
+    @DisplayName("CP-03: el Coordinador solo ve su sucursal")
     void coordinadorVeSoloLaSuya() {
         when(sucursales.findByEmpresaIdOrderByNombreAsc(1000L)).thenReturn(List.of(sucursal(1001), sucursal(1002)));
         assertThat(servicio.listar(COORD)).extracting(SucursalResponse::id).containsExactly(1001L);
@@ -96,7 +96,7 @@ class SucursalServiceTest {
     }
 
     @Test
-    @DisplayName("CP-13: el Coordinador no puede abrir otra sucursal (404)")
+    @DisplayName("CP-03: el Coordinador no puede abrir otra sucursal (404)")
     void coordinadorNoAbreOtra() {
         when(sucursales.findByIdAndEmpresaId(1002L, 1000L)).thenReturn(Optional.of(sucursal(1002)));
         assertThatThrownBy(() -> servicio.obtener(COORD, 1002L)).isInstanceOf(RecursoNoEncontradoException.class);

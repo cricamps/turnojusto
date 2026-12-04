@@ -64,7 +64,7 @@ class CalculadoraEquidadTest {
     }
 
     @Test
-    @DisplayName("CP-31: un reemplazo suma el turno a quien lo cubrió, no a quien estaba asignado")
+    @DisplayName("CP-08: un reemplazo suma el turno a quien lo cubrió, no a quien estaba asignado")
     void reemplazoSumaAQuienCubre() {
         List<TurnoPublicado> turnos = List.of(turno(1, 4, 1, 9, false), turno(2, 4, 2, 2, false));
         List<ReemplazoAprobado> reemplazos = List.of(new ReemplazoAprobado(1L, 1L, 9L, "ENTRE_SUCURSALES", 1001L, 1002L));

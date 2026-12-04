@@ -38,7 +38,7 @@ class ResolutorContextoTest {
     }
 
     @Test
-    @DisplayName("CP-01: resuelve empresa, sucursal y rol por el oid del token")
+    @DisplayName("F1 (apoyo a CP-03): resuelve empresa, sucursal y rol por el oid del token")
     void resuelvePorOid() {
         when(repositorio.findByUsuarioOid("oid-1")).thenReturn(Optional.of(ficha(Rol.ADMINISTRADOR)));
         var ctx = resolutor.resolver(token("oid-1", "admin.demo@camps.cl")).orElseThrow();
@@ -69,7 +69,7 @@ class ResolutorContextoTest {
     }
 
     @Test
-    @DisplayName("CP-14: un empleado desactivado no obtiene acceso")
+    @DisplayName("CP-15: un empleado desactivado no obtiene acceso")
     void inactivoSinAcceso() {
         Empleado e = ficha(Rol.EMPLEADO);
         e.desactivar(LocalDate.of(2026, 11, 1), "x");

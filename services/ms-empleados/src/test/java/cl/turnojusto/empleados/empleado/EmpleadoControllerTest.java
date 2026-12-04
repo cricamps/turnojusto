@@ -45,7 +45,7 @@ class EmpleadoControllerTest {
     }
 
     @Test
-    @DisplayName("Sin token responde 401")
+    @DisplayName("CP-01: sin token responde 401")
     void sinToken() throws Exception {
         mvc.perform(get("/api/v1/empleados/me")).andExpect(status().isUnauthorized());
     }
@@ -70,7 +70,7 @@ class EmpleadoControllerTest {
     }
 
     @Test
-    @DisplayName("CP-02: un Empleado no puede registrar empleados (403)")
+    @DisplayName("CP-34: un Empleado no puede registrar empleados (403)")
     void empleadoNoCrea() throws Exception {
         comoRol(Rol.EMPLEADO);
         mvc.perform(post("/api/v1/empleados").with(jwt()).contentType(MediaType.APPLICATION_JSON).content("""
@@ -114,7 +114,7 @@ class EmpleadoControllerTest {
     }
 
     @Test
-    @DisplayName("CP-28: un Empleado puede consultar el directorio para elegir reemplazante")
+    @DisplayName("F10: un Empleado puede consultar el directorio para elegir reemplazante")
     void directorioEmpleado() throws Exception {
         comoRol(Rol.EMPLEADO);
         when(servicio.directorio(any(), any())).thenReturn(java.util.List.of(

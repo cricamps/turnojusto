@@ -23,7 +23,7 @@ class ReemplazoTest {
     }
 
     @Test
-    @DisplayName("CP-28: un reemplazo interno queda APROBADO con la sola decisión de destino")
+    @DisplayName("CP-08: un reemplazo interno queda APROBADO con la sola decisión de destino")
     void internoUnaAprobacion() {
         Reemplazo r = interno();
         assertThat(r.getTipo()).isEqualTo(Reemplazo.INTERNO);
@@ -33,7 +33,7 @@ class ReemplazoTest {
     }
 
     @Test
-    @DisplayName("CP-29: entre sucursales, la primera aprobación deja APROBACION_PARCIAL y la segunda APROBADO")
+    @DisplayName("CP-33: entre sucursales, la primera aprobación deja APROBACION_PARCIAL y la segunda APROBADO")
     void entreSucursalesDobleAprobacion() {
         Reemplazo r = entreSucursales();
         assertThat(r.decidir(Lado.ORIGEN, true, null, 3020L, "oid-maipu", AHORA)).isFalse();
@@ -43,7 +43,7 @@ class ReemplazoTest {
     }
 
     @Test
-    @DisplayName("CP-30: si un coordinador rechaza, el estado es final y la otra decisión ya no se pide")
+    @DisplayName("CP-33: si un coordinador rechaza, el estado es final y la otra decisión ya no se pide")
     void rechazoFinal() {
         Reemplazo r = entreSucursales();
         r.decidir(Lado.DESTINO, true, null, 3001L, "oid", AHORA);
@@ -54,14 +54,14 @@ class ReemplazoTest {
     }
 
     @Test
-    @DisplayName("CP-30: el rechazo exige motivo")
+    @DisplayName("CP-29: el rechazo exige motivo (regla del dominio)")
     void rechazoSinMotivo() {
         assertThatThrownBy(() -> interno().decidir(Lado.DESTINO, false, "  ", 3001L, "oid", AHORA))
                 .isInstanceOf(ReglaNegocioException.class).hasMessageContaining("motivo");
     }
 
     @Test
-    @DisplayName("CK_REEMPLAZO_7: ninguna decisión la toma el solicitante, el reemplazante ni el mismo coordinador dos veces")
+    @DisplayName("CP-33 (CK_REEMPLAZO_7): ninguna decisión la toma el solicitante, el reemplazante ni el mismo coordinador dos veces")
     void separacionDeFunciones() {
         assertThatThrownBy(() -> interno().decidir(Lado.DESTINO, true, null, 3002L, "oid", AHORA))
                 .isInstanceOf(ReglaNegocioException.class);

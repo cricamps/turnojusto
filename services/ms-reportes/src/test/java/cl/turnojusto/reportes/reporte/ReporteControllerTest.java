@@ -58,13 +58,13 @@ class ReporteControllerTest {
     }
 
     @Test
-    @DisplayName("Sin token responde 401")
+    @DisplayName("CP-01: sin token responde 401")
     void sinToken() throws Exception {
         mvc.perform(get("/api/v1/reportes/equidad")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("CP-02: un Empleado no ve reportes (403)")
+    @DisplayName("CP-34: un Empleado no ve reportes (403)")
     void empleado() throws Exception {
         comoRol(Rol.EMPLEADO);
         mvc.perform(get("/api/v1/reportes/equidad").with(jwt())).andExpect(status().isForbidden());

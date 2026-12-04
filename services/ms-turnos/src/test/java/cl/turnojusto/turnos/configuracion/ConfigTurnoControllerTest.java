@@ -56,7 +56,7 @@ class ConfigTurnoControllerTest {
     }
 
     @Test
-    @DisplayName("Un Empleado no configura turnos (403)")
+    @DisplayName("CP-34: un Empleado no configura turnos (403)")
     void empleado() throws Exception {
         comoRol(Rol.EMPLEADO);
         mvc.perform(post("/api/v1/turnos/config").with(jwt()).contentType(MediaType.APPLICATION_JSON).content(CUERPO))

@@ -64,7 +64,7 @@ class ReporteServiceTest {
     }
 
     @Test
-    @DisplayName("CP-13: el Coordinador ve solo su sucursal aunque pida otra")
+    @DisplayName("CP-03: el Coordinador ve solo su sucursal aunque pida otra")
     void coordinador() {
         var r = servicio.equidad(COORD_MAIPU, DIC, DIC, 1001L);
         assertThat(r.sucursalId()).isEqualTo(1002L);

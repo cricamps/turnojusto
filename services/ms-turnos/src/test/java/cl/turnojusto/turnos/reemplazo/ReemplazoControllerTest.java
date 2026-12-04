@@ -3,6 +3,7 @@ package cl.turnojusto.turnos.reemplazo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -12,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import cl.turnojusto.turnos.comun.ManejadorErrores;
-import cl.turnojusto.turnos.comun.ReglaNegocioException;
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.AprobadoResponse;
 import cl.turnojusto.turnos.reemplazo.ReemplazoDtos.ReemplazoResponse;
 import cl.turnojusto.turnos.seguridad.ConfiguracionSeguridad;
@@ -58,13 +58,13 @@ class ReemplazoControllerTest {
     }
 
     @Test
-    @DisplayName("Sin token responde 401")
+    @DisplayName("CP-01: sin token responde 401")
     void sinToken() throws Exception {
         mvc.perform(get("/api/v1/reemplazos")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    @DisplayName("CP-28: un Empleado pide un reemplazo y recibe 201")
+    @DisplayName("F10: un Empleado pide un reemplazo y recibe 201")
     void solicita() throws Exception {
         comoRol(Rol.EMPLEADO);
         when(servicio.solicitar(any(), any())).thenReturn(respuesta("SOLICITADO"));
@@ -91,17 +91,29 @@ class ReemplazoControllerTest {
     }
 
     @Test
-    @DisplayName("El coordinador aprueba sin cuerpo y rechaza con motivo")
+    @DisplayName("F10: el coordinador aprueba sin cuerpo y rechaza con motivo")
     void decide() throws Exception {
         comoRol(Rol.COORDINADOR);
         when(servicio.decidir(any(), eq(55L), anyBoolean(), any())).thenReturn(respuesta("APROBADO"));
         mvc.perform(post("/api/v1/reemplazos/55/aprobar").with(jwt())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("APROBADO"));
-        when(servicio.decidir(any(), eq(55L), eq(false), any()))
-                .thenThrow(new ReglaNegocioException("Indica el motivo del rechazo"));
+        when(servicio.decidir(any(), eq(55L), eq(false), any())).thenReturn(respuesta("RECHAZADO"));
         mvc.perform(post("/api/v1/reemplazos/55/rechazar").with(jwt()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isUnprocessableEntity());
+                        .content("{\"comentario\":\"No hay cobertura ese día\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("RECHAZADO"));
+    }
+
+    @Test
+    @DisplayName("CP-29: rechazar sin motivo responde 400 y la solicitud no se toca")
+    void rechazoSinMotivo() throws Exception {
+        comoRol(Rol.COORDINADOR);
+        for (String cuerpo : new String[] {"{}", "{\"comentario\":\"   \"}"}) {
+            mvc.perform(post("/api/v1/reemplazos/55/rechazar").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                            .content(cuerpo))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campos.comentario").value("Indica el motivo del rechazo"));
+        }
+        verify(servicio, never()).decidir(any(), eq(55L), eq(false), any());
     }
 
     @Test
