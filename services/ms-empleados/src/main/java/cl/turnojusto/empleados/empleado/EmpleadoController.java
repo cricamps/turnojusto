@@ -87,16 +87,16 @@ public class EmpleadoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
-    @Operation(summary = "Registrar un empleado")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
+    @Operation(summary = "Registrar un empleado (el Coordinador, solo en su sucursal y con rol Empleado)")
     public ResponseEntity<EmpleadoResponse> crear(@Valid @RequestBody EmpleadoRequest req) {
         EmpleadoResponse creado = servicio.crear(ContextoActual.obtener(), req);
         return ResponseEntity.created(URI.create("/api/v1/empleados/" + creado.id())).body(creado);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMINISTRADOR')")
-    @Operation(summary = "Editar la ficha de un empleado")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','COORDINADOR')")
+    @Operation(summary = "Editar la ficha de un empleado (el Coordinador, solo en su sucursal y con rol Empleado)")
     public EmpleadoResponse actualizar(@PathVariable Long id, @Valid @RequestBody EmpleadoRequest req) {
         return servicio.actualizar(ContextoActual.obtener(), id, req);
     }

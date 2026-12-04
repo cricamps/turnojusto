@@ -107,6 +107,28 @@ class EmpleadoControllerTest {
     }
 
     @Test
+    @DisplayName("CP-20: el Coordinador registra un empleado (201); el servicio aplica la regla de su sucursal")
+    void coordinadorCrea() throws Exception {
+        comoRol(Rol.COORDINADOR);
+        when(servicio.crear(any(), any())).thenReturn(new EmpleadoResponse(78L, 1000L, 1001L, null,
+                "12345678-5", "A", "B", "a@b.cl", null, null, Rol.EMPLEADO, LocalDate.of(2026, 1, 1),
+                EstadoEmpleado.ACTIVO, null, null, false, 0L));
+        mvc.perform(post("/api/v1/empleados").with(jwt()).contentType(MediaType.APPLICATION_JSON).content("""
+                {"rut":"12.345.678-5","nombres":"A","apellidos":"B","correo":"a@b.cl","rol":"EMPLEADO",
+                 "sucursalId":1001,"fechaIngresoRotacion":"2026-01-01"}"""))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("CP-34: el Coordinador no traslada empleados (403)")
+    void coordinadorNoTraslada() throws Exception {
+        comoRol(Rol.COORDINADOR);
+        mvc.perform(post("/api/v1/empleados/50/traslados").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sucursalDestinoId\":1002,\"fechaEfectiva\":\"2026-12-10\",\"motivo\":\"Cambio\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("El health check es público para el balanceador")
     void healthPublico() throws Exception {
         // Actuator no se carga en @WebMvcTest; basta con verificar que la ruta no exige token.

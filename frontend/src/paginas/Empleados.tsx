@@ -13,7 +13,7 @@ import type { Empleado, Perfil } from '../api/tipos'
 import { AvatarPersona, Encabezado, EstadoChip, Vacio } from '../componentes/Comunes'
 import { fecha, nombreRol } from '../util/formato'
 import { formatearRut } from '../util/rut'
-import { EmpleadoPanel } from './EmpleadoPanel'
+import { EmpleadoPanel, puedeEditarFicha, puedeRegistrar } from './EmpleadoPanel'
 
 /** P04 · Búsqueda de empleados con filtros (F3). */
 export function Empleados({ perfil }: { perfil: Perfil }) {
@@ -51,7 +51,7 @@ export function Empleados({ perfil }: { perfil: Perfil }) {
     <>
       <Encabezado titulo="Empleados"
         subtitulo={data ? `${data.total} resultado(s)${admin ? '' : ` · sucursal ${nombreSucursal.get(perfil.sucursalId) ?? ''}`}` : undefined}
-        acciones={admin && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setPanel({ abierto: true, empleado: null })}>Nuevo empleado</Button>} />
+        acciones={puedeRegistrar(perfil) && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setPanel({ abierto: true, empleado: null })}>Nuevo empleado</Button>} />
       <Paper>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ p: 2 }}>
           <TextField placeholder="Buscar por nombre, RUT o correo" value={texto} onChange={(e) => setTexto(e.target.value)} sx={{ flex: 2 }}
@@ -112,11 +112,11 @@ export function Empleados({ perfil }: { perfil: Perfil }) {
       </Paper>
       <Menu anchorEl={menu?.el} open={!!menu} onClose={() => setMenu(null)}>
         <MenuItem onClick={() => { navegar(`/empleados/${menu!.e.id}`); setMenu(null) }}>Ver ficha</MenuItem>
-        {admin && <MenuItem onClick={() => { setPanel({ abierto: true, empleado: menu!.e }); setMenu(null) }}>Editar datos</MenuItem>}
+        {menu && puedeEditarFicha(perfil, menu.e) && <MenuItem onClick={() => { setPanel({ abierto: true, empleado: menu!.e }); setMenu(null) }}>Editar datos</MenuItem>}
         {admin && <MenuItem onClick={() => { navegar(`/empleados/${menu!.e.id}?accion=trasladar`); setMenu(null) }}>Trasladar de sucursal</MenuItem>}
         {admin && menu?.e.estado === 'ACTIVO' && <MenuItem sx={{ color: 'error.main' }} onClick={() => { navegar(`/empleados/${menu!.e.id}?accion=desactivar`); setMenu(null) }}>Desactivar…</MenuItem>}
       </Menu>
-      <EmpleadoPanel abierto={panel.abierto} empleado={panel.empleado} alCerrar={() => setPanel({ abierto: false, empleado: null })} />
+      <EmpleadoPanel abierto={panel.abierto} empleado={panel.empleado} perfil={perfil} alCerrar={() => setPanel({ abierto: false, empleado: null })} />
     </>
   )
 }

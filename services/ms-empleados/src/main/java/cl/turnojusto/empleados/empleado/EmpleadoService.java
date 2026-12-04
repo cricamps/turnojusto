@@ -114,6 +114,7 @@ public class EmpleadoService {
 
     @Transactional
     public EmpleadoResponse crear(ContextoUsuario ctx, EmpleadoRequest req) {
+        exigirGestionPropia(ctx, req.sucursalId(), Rol.EMPLEADO, req.rol());
         String rut = Rut.normalizar(req.rut());
         String correo = req.correo().trim().toLowerCase();
         if (empleados.existsByEmpresaIdAndRut(ctx.empresaId(), rut)) {
@@ -139,7 +140,8 @@ public class EmpleadoService {
 
     @Transactional
     public EmpleadoResponse actualizar(ContextoUsuario ctx, Long id, EmpleadoRequest req) {
-        Empleado e = cargar(ctx, id);
+        Empleado e = cargarVisible(ctx, id);
+        exigirGestionPropia(ctx, e.getSucursalId(), e.getRol(), req.rol());
         String rut = Rut.normalizar(req.rut());
         String correo = req.correo().trim().toLowerCase();
         if (empleados.existsByEmpresaIdAndRutAndIdNot(ctx.empresaId(), rut, id)) {
@@ -223,6 +225,24 @@ public class EmpleadoService {
     public ResumenResponse resumen(ContextoUsuario ctx) {
         return new ResumenResponse(empleados.countByEmpresaIdAndEstado(ctx.empresaId(), EstadoEmpleado.ACTIVO),
                 empleados.countByEmpresaIdAndEstado(ctx.empresaId(), EstadoEmpleado.INACTIVO));
+    }
+
+    /**
+     * El Coordinador registra y edita las fichas de su propia sucursal (CP-20 a CP-24), solo de
+     * personas con rol Empleado y sin poder asignar otro rol: así no puede crear coordinadores ni
+     * administradores ni tocar a otra sucursal (CP-03, CP-34). Los traslados, desactivaciones y
+     * cambios de rol quedan en manos del Administrador.
+     */
+    private static void exigirGestionPropia(ContextoUsuario ctx, Long sucursalId, Rol rolActual, Rol rolNuevo) {
+        if (ctx.rol() != Rol.COORDINADOR) {
+            return;
+        }
+        if (!Objects.equals(sucursalId, ctx.sucursalId())) {
+            throw new AccessDeniedException("Solo puedes registrar o editar personas de tu sucursal");
+        }
+        if (rolActual != Rol.EMPLEADO || rolNuevo != Rol.EMPLEADO) {
+            throw new AccessDeniedException("Un coordinador solo registra o edita personas con rol Empleado");
+        }
     }
 
     /** Carga una ficha de la empresa del usuario; si es de otra empresa responde 404. */

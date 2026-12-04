@@ -17,7 +17,7 @@ import { AvatarPersona, EstadoChip, Kpi, Vacio } from '../componentes/Comunes'
 import { useAvisar } from '../componentes/Notificador'
 import { fecha, hoyIso, nombreRol } from '../util/formato'
 import { formatearRut } from '../util/rut'
-import { EmpleadoPanel } from './EmpleadoPanel'
+import { EmpleadoPanel, puedeEditarFicha } from './EmpleadoPanel'
 import { Disponibilidad } from '../componentes/Disponibilidad'
 
 function TrasladoDialogo({ empleado, abierto, alCerrar }: { empleado: Empleado; abierto: boolean; alCerrar: () => void }) {
@@ -133,10 +133,10 @@ export function EmpleadoDetalle({ perfil, idPropio }: { perfil: Perfil; idPropio
               </Stack>
             </Box>
           </Stack>
-          {admin && (
+          {puedeEditarFicha(perfil, e) && (
             <Stack direction="row" spacing={1} alignItems="flex-start">
               <Button variant="outlined" startIcon={<EditIcon />} onClick={() => setEditar(true)}>Editar</Button>
-              {e.estado === 'ACTIVO' ? (
+              {!admin ? null : e.estado === 'ACTIVO' ? (
                 <>
                   <Button variant="outlined" startIcon={<SwapIcon />} onClick={() => setBusqueda({ accion: 'trasladar' })}>Trasladar</Button>
                   <Button variant="outlined" color="error" startIcon={<PersonOffIcon />} disabled={e.id === perfil.empleadoId}
@@ -183,9 +183,9 @@ export function EmpleadoDetalle({ perfil, idPropio }: { perfil: Perfil; idPropio
           )}
         </Paper>
       )}
+      {puedeEditarFicha(perfil, e) && <EmpleadoPanel abierto={editar} empleado={e} perfil={perfil} alCerrar={() => setEditar(false)} />}
       {admin && (
         <>
-          <EmpleadoPanel abierto={editar} empleado={e} alCerrar={() => setEditar(false)} />
           <TrasladoDialogo empleado={e} abierto={accion === 'trasladar' && e.estado === 'ACTIVO'} alCerrar={cerrarAccion} />
           <DesactivarDialogo empleado={e} abierto={accion === 'desactivar' && e.estado === 'ACTIVO'} alCerrar={cerrarAccion} />
         </>

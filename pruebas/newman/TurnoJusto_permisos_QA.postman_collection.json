@@ -1064,14 +1064,14 @@
           }
         },
         {
-          "name": "CP-34 · El Coordinador no registra empleados",
+          "name": "CP-34 · El Coordinador no registra coordinadores",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"CP-34 · El Coordinador no registra empleados: responde 403\", function () { pm.response.to.have.status(403); });"
+                  "pm.test(\"CP-34 · El Coordinador no registra coordinadores: responde 403\", function () { pm.response.to.have.status(403); });"
                 ]
               }
             }
@@ -1098,7 +1098,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"rut\": \"11111111-1\", \"nombres\": \"X\", \"apellidos\": \"Y\", \"correo\": \"x@x.cl\", \"rol\": \"EMPLEADO\", \"sucursalId\": 1001, \"equipoId\": 2001, \"fechaIngresoRotacion\": \"2026-12-01\"}"
+              "raw": "{\"rut\": \"11111111-1\", \"nombres\": \"X\", \"apellidos\": \"Y\", \"correo\": \"x@x.cl\", \"rol\": \"COORDINADOR\", \"sucursalId\": 1001, \"equipoId\": 2001, \"fechaIngresoRotacion\": \"2026-12-01\"}"
             },
             "auth": {
               "type": "bearer",

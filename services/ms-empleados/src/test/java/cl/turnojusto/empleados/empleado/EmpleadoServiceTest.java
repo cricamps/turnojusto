@@ -84,6 +84,55 @@ class EmpleadoServiceTest {
     }
 
     @Test
+    @DisplayName("CP-20: el Coordinador registra una persona con rol Empleado en su sucursal")
+    void coordinadorRegistraEnSuSucursal() {
+        when(empleados.save(any(Empleado.class))).thenAnswer(i -> i.getArgument(0));
+        when(identidad.crearCuenta(any(), any())).thenReturn(Optional.empty());
+        var r = servicio.crear(COORD, solicitud("12.345.678-5", "ana@demo.cl"));
+        assertThat(r.sucursalId()).isEqualTo(1001L);
+        verify(eventos).registrar(eq(1000L), eq("EmpleadoRegistrado"), any(), anyMap());
+    }
+
+    @Test
+    @DisplayName("CP-03: el Coordinador no registra personas en otra sucursal (403)")
+    void coordinadorNoRegistraEnOtraSucursal() {
+        var otra = new EmpleadoRequest("12345678-5", "Ana", "Pérez", "ana@demo.cl", "", "", Rol.EMPLEADO, 1002L, null,
+                LocalDate.of(2026, 1, 1));
+        assertThatThrownBy(() -> servicio.crear(COORD, otra)).isInstanceOf(AccessDeniedException.class);
+        verify(empleados, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CP-34: el Coordinador no crea coordinadores ni administradores (403)")
+    void coordinadorNoAsignaOtroRol() {
+        var coordinador = new EmpleadoRequest("12345678-5", "Ana", "Pérez", "ana@demo.cl", "", "", Rol.COORDINADOR,
+                1001L, 2001L, LocalDate.of(2026, 1, 1));
+        assertThatThrownBy(() -> servicio.crear(COORD, coordinador)).isInstanceOf(AccessDeniedException.class);
+        verify(empleados, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("CP-24: el Coordinador edita la ficha de una persona de su sucursal")
+    void coordinadorEditaSuSucursal() {
+        when(empleados.findByIdAndEmpresaId(50L, 1000L)).thenReturn(Optional.of(existente));
+        when(empleados.save(any(Empleado.class))).thenAnswer(i -> i.getArgument(0));
+        var r = servicio.actualizar(COORD, 50L, new EmpleadoRequest("12345678-5", "Ana", "Pérez", "ana@demo.cl",
+                "+56 9 2222 2222", "Analista senior", Rol.EMPLEADO, 1001L, 2001L, LocalDate.of(2026, 1, 1)));
+        assertThat(r.cargo()).isEqualTo("Analista senior");
+        assertThat(r.rut()).isEqualTo("12345678-5");
+    }
+
+    @Test
+    @DisplayName("CP-34: el Coordinador no cambia el rol de una persona (403)")
+    void coordinadorNoCambiaRol() {
+        when(empleados.findByIdAndEmpresaId(50L, 1000L)).thenReturn(Optional.of(existente));
+        assertThatThrownBy(() -> servicio.actualizar(COORD, 50L, new EmpleadoRequest("12345678-5", "Ana", "Pérez",
+                "ana@demo.cl", "", "", Rol.ADMINISTRADOR, 1001L, 2001L, LocalDate.of(2026, 1, 1))))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(empleados, never()).save(any());
+    }
+
+    @Test
     @DisplayName("CP-23: rechaza un RUT repetido en la empresa")
     void rutRepetido() {
         when(empleados.existsByEmpresaIdAndRut(1000L, "12345678-5")).thenReturn(true);

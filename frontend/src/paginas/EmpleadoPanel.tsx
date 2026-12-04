@@ -2,15 +2,33 @@ import { MenuItem, Stack, TextField } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { ErrorApi } from '../api/cliente'
 import { useEquipos, useGuardarEmpleado, useSucursales } from '../api/hooks'
-import type { Empleado, EmpleadoForm } from '../api/tipos'
+import type { Empleado, EmpleadoForm, Perfil, Rol } from '../api/tipos'
 import { useAvisar } from '../componentes/Notificador'
 import { PanelLateral } from '../componentes/PanelLateral'
 import { hoyIso, nombreRol } from '../util/formato'
 import { normalizarRut, rutValido } from '../util/rut'
 
-const vacio = (): EmpleadoForm => ({
-  rut: '', nombres: '', apellidos: '', correo: '', telefono: '', cargo: '', rol: 'EMPLEADO', sucursalId: '', equipoId: '', fechaIngresoRotacion: hoyIso(),
+const vacio = (sucursalId: number | '' = ''): EmpleadoForm => ({
+  rut: '', nombres: '', apellidos: '', correo: '', telefono: '', cargo: '', rol: 'EMPLEADO', sucursalId, equipoId: '', fechaIngresoRotacion: hoyIso(),
 })
+
+/**
+ * Quién registra y edita fichas (CP-20 a CP-24): el Administrador en toda la empresa; el Coordinador solo
+ * en su sucursal y solo personas con rol Empleado (la API aplica la misma regla y responde 403).
+ */
+export function puedeRegistrar(perfil: Perfil): boolean {
+  return perfil.rol === 'ADMINISTRADOR' || perfil.rol === 'COORDINADOR'
+}
+
+export function puedeEditarFicha(perfil: Perfil, empleado: Pick<Empleado, 'sucursalId' | 'rol'>): boolean {
+  if (perfil.rol === 'ADMINISTRADOR') return true
+  return perfil.rol === 'COORDINADOR' && empleado.sucursalId === perfil.sucursalId && empleado.rol === 'EMPLEADO'
+}
+
+/** Roles que puede asignar quien registra: el Coordinador solo asigna Empleado. */
+export function rolesAsignables(perfil: Perfil): Rol[] {
+  return perfil.rol === 'ADMINISTRADOR' ? ['EMPLEADO', 'COORDINADOR', 'ADMINISTRADOR'] : ['EMPLEADO']
+}
 
 /** Reglas del formulario P03; las mismas se validan en ms-empleados y en Oracle. */
 export function validarEmpleado(f: EmpleadoForm): Record<string, string> {
@@ -28,7 +46,8 @@ export function validarEmpleado(f: EmpleadoForm): Record<string, string> {
 }
 
 /** P03 · Formulario de empleado en panel lateral. */
-export function EmpleadoPanel({ abierto, empleado, alCerrar }: { abierto: boolean; empleado: Empleado | null; alCerrar: () => void }) {
+export function EmpleadoPanel({ abierto, empleado, perfil, alCerrar }: { abierto: boolean; empleado: Empleado | null; perfil: Perfil; alCerrar: () => void }) {
+  const coordinador = perfil.rol === 'COORDINADOR'
   const [f, setF] = useState<EmpleadoForm>(vacio())
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
@@ -45,8 +64,8 @@ export function EmpleadoPanel({ abierto, empleado, alCerrar }: { abierto: boolea
       rut: empleado.rut, nombres: empleado.nombres, apellidos: empleado.apellidos, correo: empleado.correo,
       telefono: empleado.telefono ?? '', cargo: empleado.cargo ?? '', rol: empleado.rol, sucursalId: empleado.sucursalId,
       equipoId: empleado.equipoId ?? '', fechaIngresoRotacion: empleado.fechaIngresoRotacion,
-    } : vacio())
-  }, [abierto, empleado])
+    } : vacio(coordinador ? perfil.sucursalId : ''))
+  }, [abierto, empleado, coordinador, perfil.sucursalId])
 
   const campo = (k: keyof EmpleadoForm) => ({
     value: f[k],
@@ -80,13 +99,14 @@ export function EmpleadoPanel({ abierto, empleado, alCerrar }: { abierto: boolea
         <TextField label="Teléfono" placeholder="+56 9 1234 5678" {...campo('telefono')} />
         <TextField label="Cargo" {...campo('cargo')} />
       </Stack>
-      <TextField select label="Rol" required {...campo('rol')}>
-        {(['EMPLEADO', 'COORDINADOR', 'ADMINISTRADOR'] as const).map((r) => <MenuItem key={r} value={r}>{nombreRol[r]}</MenuItem>)}
+      <TextField select label="Rol" required {...campo('rol')} disabled={coordinador}
+        helperText={errores.rol ?? (coordinador ? 'Los coordinadores y administradores los registra el Administrador' : undefined)}>
+        {rolesAsignables(perfil).map((r) => <MenuItem key={r} value={r}>{nombreRol[r]}</MenuItem>)}
       </TextField>
       <Stack direction="row" spacing={2}>
-        <TextField select label="Sucursal" required {...campo('sucursalId')} disabled={!!empleado}
+        <TextField select label="Sucursal" required {...campo('sucursalId')} disabled={!!empleado || coordinador}
           onChange={(e) => setF({ ...f, sucursalId: Number(e.target.value), equipoId: '' })}
-          helperText={errores.sucursalId ?? (empleado ? 'Para cambiarla usa Trasladar' : undefined)}>
+          helperText={errores.sucursalId ?? (empleado ? 'Para cambiarla usa Trasladar' : coordinador ? 'Tu sucursal' : undefined)}>
           {sucursales?.filter((s) => s.estado === 'ACTIVA' || s.id === f.sucursalId).map((s) => <MenuItem key={s.id} value={s.id}>{s.nombre}</MenuItem>)}
         </TextField>
         <TextField select label="Equipo" {...campo('equipoId')} disabled={!!empleado || f.sucursalId === ''}>
