@@ -54,6 +54,18 @@ export function turnosCedibles<T extends { asignacionId: number; fecha: string; 
     && !abiertas.includes(t.asignacionId))
 }
 
+/**
+ * CP-30 · Personas que se pueden proponer como reemplazante: no yo y no quienes registraron que no
+ * pueden ese día. Orden: mi equipo, mi sucursal y después las demás sucursales, por nombre.
+ */
+export function reemplazantesPosibles<P extends { id: number; nombre: string; sucursalId: number; equipoId: number | null }>(
+  directorio: P[], yo: { empleadoId: number | null; equipoId: number | null; sucursalId: number | null }, noDisponibles: number[]): P[] {
+  const fuera = new Set(noDisponibles)
+  const peso = (p: P) => (p.equipoId === yo.equipoId && p.equipoId != null ? 0 : p.sucursalId === yo.sucursalId ? 1 : 2)
+  return directorio.filter((p) => p.id !== yo.empleadoId && !fuera.has(p.id))
+    .sort((a, b) => peso(a) - peso(b) || a.nombre.localeCompare(b.nombre))
+}
+
 /** Tono de la desviación d respecto del criterio |d| ≤ 1. */
 export function tonoDesviacion(d: number): 'ok' | 'alerta' {
   return Math.abs(d) <= 1 + 1e-9 ? 'ok' : 'alerta'

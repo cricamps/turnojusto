@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Ejecuta el plan JMeter de CP-12 sin instalar JMeter: el plugin lo descarga de Maven Central.
+  mvn -f pruebas/jmeter/pom.xml verify -Dusuarios=50 -Dduracion=600 [-Dtoken=...]
+  El reporte HTML queda en target/jmeter/reports/ y los resultados en target/jmeter/results/.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>cl.turnojusto</groupId>
+  <artifactId>pruebas-rendimiento</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>TurnoJusto · pruebas de rendimiento (JMeter)</name>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <api>xqreqimyij.execute-api.us-east-1.amazonaws.com</api>
+    <web>turnojusto.xkcx.cl</web>
+    <protocolo>https</protocolo>
+    <puerto></puerto>
+    <usuarios>50</usuarios>
+    <usuarios_anonimos>50</usuarios_anonimos>
+    <rampa>60</rampa>
+    <duracion>600</duracion>
+    <equipo>2001</equipo>
+    <anio>2026</anio>
+    <mes>12</mes>
+    <token></token>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>com.lazerycode.jmeter</groupId>
+        <artifactId>jmeter-maven-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution><id>configuration</id><goals><goal>configure</goal></goals></execution>
+          <execution><id>pruebas</id><goals><goal>jmeter</goal></goals></execution>
+          <execution><id>resultados</id><goals><goal>results</goal></goals></execution>
+        </executions>
+        <configuration>
+          <testFilesIncluded><jMeterTestFile>CP-12_carga_QA.jmx</jMeterTestFile></testFilesIncluded>
+          <generateReports>true</generateReports>
+          <resultsFileFormat>csv</resultsFileFormat>
+          <ignoreResultFailures>true</ignoreResultFailures>
+          <jMeterProcessJVMSettings><xms>512</xms><xmx>1536</xmx></jMeterProcessJVMSettings>
+          <propertiesUser>
+            <api>${api}</api>
+            <web>${web}</web>
+            <protocolo>${protocolo}</protocolo>
+            <puerto>${puerto}</puerto>
+            <usuarios>${usuarios}</usuarios>
+            <usuarios_anonimos>${usuarios_anonimos}</usuarios_anonimos>
+            <rampa>${rampa}</rampa>
+            <duracion>${duracion}</duracion>
+            <equipo>${equipo}</equipo>
+            <anio>${anio}</anio>
+            <mes>${mes}</mes>
+            <token>${token}</token>
+          </propertiesUser>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

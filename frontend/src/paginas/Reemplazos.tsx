@@ -12,14 +12,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorApi } from '../api/cliente'
 import {
-  useCancelarReemplazo, useDecidirReemplazo, useDirectorio, useMisTurnos, useReemplazos, useSolicitarReemplazo,
+  useCancelarReemplazo, useDecidirReemplazo, useDirectorio, useMisTurnos, useNoDisponibles, useReemplazos, useSolicitarReemplazo,
   useSucursales,
 } from '../api/hooks'
 import type { MiTurno, Perfil, PersonaDirectorio, Reemplazo } from '../api/tipos'
 import { AvatarPersona, Encabezado, Vacio } from '../componentes/Comunes'
 import { useAvisar } from '../componentes/Notificador'
 import { fechaCorta, fechaHora, hoyIso } from '../util/formato'
-import { colorEstadoReemplazo, nombreEstadoReemplazo, pasosAprobacion, turnosCedibles } from '../util/reemplazos'
+import { colorEstadoReemplazo, nombreEstadoReemplazo, pasosAprobacion, reemplazantesPosibles, turnosCedibles } from '../util/reemplazos'
 
 /**
  * F10 · Reemplazos con doble aprobación. Cualquier persona pide que un compañero cubra uno de sus
@@ -215,14 +215,16 @@ function DialogoSolicitud({ perfil, directorio, sucursal, asignacionInicial, abi
     if (asignacionId === '' && turnos.length === 1) setAsignacionId(turnos[0].asignacionId)
   }, [turnos, asignacionId])
 
-  // Primero mi equipo, luego mi sucursal y después las demás sucursales
-  const opciones = useMemo(() => directorio.filter((p) => p.id !== perfil.empleadoId).sort((a, b) => {
-    const peso = (p: PersonaDirectorio) => (p.equipoId === perfil.equipoId ? 0 : p.sucursalId === perfil.sucursalId ? 1 : 2)
-    return peso(a) - peso(b) || a.nombre.localeCompare(b.nombre)
-  }), [directorio, perfil])
+  const turno = turnos.find((t) => t.asignacionId === asignacionId)
+  // CP-30: no se ofrece a quien registró que no puede ese día
+  const noDisponibles = useNoDisponibles(turno?.fecha ?? null)
+  const fuera = useMemo(() => noDisponibles.data?.empleadoIds ?? [], [noDisponibles.data])
+  const opciones = useMemo(() => reemplazantesPosibles(directorio, perfil, fuera), [directorio, perfil, fuera])
+  useEffect(() => {
+    if (reemplazante && fuera.includes(reemplazante.id)) setReemplazante(null)
+  }, [fuera, reemplazante])
   const grupo = (p: PersonaDirectorio) => p.equipoId === perfil.equipoId && p.equipoId != null ? 'Mi equipo'
     : p.sucursalId === perfil.sucursalId ? 'Mi sucursal' : sucursal(p.sucursalId)
-  const turno = turnos.find((t) => t.asignacionId === asignacionId)
   const entreSucursales = reemplazante && turno && reemplazante.sucursalId !== turno.sucursalId
 
   const enviar = () => {
@@ -251,7 +253,9 @@ function DialogoSolicitud({ perfil, directorio, sucursal, asignacionInicial, abi
           </TextField>
           <Autocomplete options={opciones} groupBy={grupo} value={reemplazante} onChange={(_, v) => setReemplazante(v)}
             getOptionLabel={(p) => p.nombre} isOptionEqualToValue={(a, b) => a.id === b.id}
-            renderInput={(p) => <TextField {...p} label="¿Quién te reemplaza?" helperText="Puede ser de otra sucursal" />} />
+            disabled={asignacionId === ''} noOptionsText="Nadie más está disponible ese día"
+            renderInput={(p) => <TextField {...p} label="¿Quién te reemplaza?"
+              helperText={asignacionId === '' ? 'Elige primero el turno' : 'Puede ser de otra sucursal. No aparecen quienes registraron que no pueden ese día.'} />} />
           {entreSucursales && (
             <Alert severity="warning">
               Es un reemplazo entre sucursales: deben aprobarlo el coordinador de tu sucursal y el de {sucursal(reemplazante!.sucursalId)}.

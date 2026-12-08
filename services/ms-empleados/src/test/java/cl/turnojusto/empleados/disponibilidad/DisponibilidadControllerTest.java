@@ -60,4 +60,25 @@ class DisponibilidadControllerTest {
                 .andExpect(jsonPath("$.campos.tipo").value("El tipo es obligatorio"))
                 .andExpect(jsonPath("$.campos.fechaDesde").value("La fecha de inicio es obligatoria"));
     }
+
+    @Test
+    @DisplayName("CP-30: cualquier rol consulta quiénes no pueden en una fecha y la respuesta no trae tipo ni motivo")
+    void noDisponiblesSinDetalle() throws Exception {
+        comoRol(Rol.EMPLEADO);
+        when(servicio.noDisponibles(any(), any())).thenReturn(java.util.List.of(3010L));
+        mvc.perform(get("/api/v1/empleados/disponibilidad/no-disponibles").with(jwt()).param("fecha", "2026-12-04"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fecha").value("2026-12-04"))
+                .andExpect(jsonPath("$.empleadoIds[0]").value(3010))
+                .andExpect(jsonPath("$.empleadoIds[1]").doesNotExist())
+                .andExpect(jsonPath("$.tipo").doesNotExist())
+                .andExpect(jsonPath("$.motivo").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("CP-01: sin token la consulta de no disponibles responde 401")
+    void noDisponiblesSinToken() throws Exception {
+        mvc.perform(get("/api/v1/empleados/disponibilidad/no-disponibles").param("fecha", "2026-12-04"))
+                .andExpect(status().isUnauthorized());
+    }
 }

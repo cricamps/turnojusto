@@ -58,6 +58,16 @@ class ClientesRestTest {
     }
 
     @Test
+    @DisplayName("CP-30: consulta a ms-empleados quiénes no pueden en la fecha, con el token del usuario")
+    void noDisponibles() {
+        servidor.expect(once(), requestTo("http://emp/api/v1/empleados/disponibilidad/no-disponibles?fecha=2026-12-04"))
+                .andExpect(header("Authorization", "Bearer tk-usuario"))
+                .andRespond(withSuccess("{\"fecha\":\"2026-12-04\",\"empleadoIds\":[3003,3010]}",
+                        MediaType.APPLICATION_JSON));
+        assertThat(clientes.noDisponibles(java.time.LocalDate.of(2026, 12, 4))).containsExactlyInAnyOrder(3003L, 3010L);
+    }
+
+    @Test
     @DisplayName("Un 404 o 403 del otro servicio se informa como 'no existe'")
     void noEncontrado() {
         servidor.expect(once(), requestTo("http://org/api/v1/sucursales/9")).andRespond(withStatus(HttpStatus.FORBIDDEN));

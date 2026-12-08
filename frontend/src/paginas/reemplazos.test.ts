@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Reemplazo } from '../api/tipos'
-import { pasosAprobacion, rangoMeses, tonoDesviacion, turnosCedibles } from '../util/reemplazos'
+import { pasosAprobacion, rangoMeses, reemplazantesPosibles, tonoDesviacion, turnosCedibles } from '../util/reemplazos'
 
 const base: Reemplazo = {
   id: 55, estado: 'SOLICITADO', tipo: 'ENTRE_SUCURSALES', motivo: 'Viaje', asignacionId: 7, fecha: '2026-12-04',
@@ -44,5 +44,23 @@ describe('F11 · reportes', () => {
   it('cuenta los meses del rango cruzando el año', () => {
     expect(rangoMeses('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02'])
     expect(rangoMeses('2026-12', '2026-11')).toEqual([])
+  })
+})
+
+describe('CP-30 · reemplazantes que se ofrecen', () => {
+  const dir = [
+    { id: 3002, nombre: 'Valentina Rojas', sucursalId: 1001, equipoId: 2001 },
+    { id: 3003, nombre: 'Matías González', sucursalId: 1001, equipoId: 2001 },
+    { id: 3004, nombre: 'Benjamín Martínez', sucursalId: 1001, equipoId: 2002 },
+    { id: 3010, nombre: 'Antonia Pérez', sucursalId: 1002, equipoId: 2003 },
+  ]
+  const yo = { empleadoId: 3002, equipoId: 2001, sucursalId: 1001 }
+
+  it('CP-30: no ofrece a quien registró que no puede ese día ni a la solicitante', () => {
+    expect(reemplazantesPosibles(dir, yo, [3003]).map((p) => p.id)).toEqual([3004, 3010])
+  })
+
+  it('CP-30: sin restricciones ordena mi equipo, mi sucursal y luego otras sucursales', () => {
+    expect(reemplazantesPosibles(dir, yo, []).map((p) => p.id)).toEqual([3003, 3004, 3010])
   })
 })

@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+<hashTree>
+<TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="TurnoJusto · CP-12 carga de 50 usuarios concurrentes">
+  <stringProp name="TestPlan.comments">Plan de pruebas CP-12. Grupo «Anónimo»: SPA, salud de los 5 microservicios y rechazo sin token (siempre corre). Grupo «Autenticado»: mezcla 70/20/10 de Mis turnos, calendario y propuesta (corre solo si se entrega -Jtoken). Propiedades: api, web, usuarios, usuarios_anonimos, rampa, duracion, equipo, anio, mes, token.</stringProp>
+  <boolProp name="TestPlan.functional_mode">false</boolProp>
+  <boolProp name="TestPlan.serialize_threadgroups">false</boolProp>
+  <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments"><collectionProp name="Arguments.arguments"><elementProp name="api" elementType="Argument"><stringProp name="Argument.name">api</stringProp><stringProp name="Argument.value">${__P(api,xqreqimyij.execute-api.us-east-1.amazonaws.com)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="web" elementType="Argument"><stringProp name="Argument.name">web</stringProp><stringProp name="Argument.value">${__P(web,turnojusto.xkcx.cl)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="rampa" elementType="Argument"><stringProp name="Argument.name">rampa</stringProp><stringProp name="Argument.value">${__P(rampa,60)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="duracion" elementType="Argument"><stringProp name="Argument.name">duracion</stringProp><stringProp name="Argument.value">${__P(duracion,600)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="equipo" elementType="Argument"><stringProp name="Argument.name">equipo</stringProp><stringProp name="Argument.value">${__P(equipo,2001)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="anio" elementType="Argument"><stringProp name="Argument.name">anio</stringProp><stringProp name="Argument.value">${__P(anio,2026)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp><elementProp name="mes" elementType="Argument"><stringProp name="Argument.name">mes</stringProp><stringProp name="Argument.value">${__P(mes,12)}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp></collectionProp></elementProp>
+</TestPlan>
+<hashTree>
+  <ConfigTestElement guiclass="HttpDefaultsGui" testclass="ConfigTestElement" testname="Valores por defecto HTTP">
+    <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+    <stringProp name="HTTPSampler.implementation">HttpClient4</stringProp>
+  </ConfigTestElement>
+  <hashTree/>
+  <CookieManager guiclass="CookiePanel" testclass="CookieManager" testname="Cookies"><collectionProp name="CookieManager.cookies"/><boolProp name="CookieManager.clearEachIteration">false</boolProp></CookieManager>
+  <hashTree/>
+  <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Anónimo · SPA, salud y CP-01">
+  <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+  <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+    <boolProp name="LoopController.continue_forever">false</boolProp>
+    <intProp name="LoopController.loops">-1</intProp>
+  </elementProp>
+  <stringProp name="ThreadGroup.num_threads">${__P(usuarios_anonimos,50)}</stringProp>
+  <stringProp name="ThreadGroup.ramp_time">${rampa}</stringProp>
+  <boolProp name="ThreadGroup.scheduler">true</boolProp>
+  <stringProp name="ThreadGroup.duration">${duracion}</stringProp>
+  <stringProp name="ThreadGroup.delay">0</stringProp>
+  <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+</ThreadGroup>
+<hashTree>
+  <UniformRandomTimer guiclass="UniformRandomTimerGui" testclass="UniformRandomTimer" testname="Tiempo de lectura 1 a 3 s">
+    <stringProp name="ConstantTimer.delay">1000</stringProp>
+    <stringProp name="RandomTimer.range">2000</stringProp>
+  </UniformRandomTimer>
+  <hashTree/>
+  <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="SPA · index.html">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${web}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  <RegexExtractor guiclass="RegexExtractorGui" testclass="RegexExtractor" testname="Script principal de la SPA">
+    <stringProp name="RegexExtractor.useHeaders">false</stringProp>
+    <stringProp name="RegexExtractor.refname">script</stringProp>
+    <stringProp name="RegexExtractor.regex">src="(/assets/[^"]+\.js)"</stringProp>
+    <stringProp name="RegexExtractor.template">$1$</stringProp>
+    <stringProp name="RegexExtractor.default">/index.html</stringProp>
+    <stringProp name="RegexExtractor.match_number">1</stringProp>
+  </RegexExtractor>
+  <hashTree/>
+</hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="SPA · script principal">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${web}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">${script}</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree><RandomController guiclass="RandomControlGui" testclass="RandomController" testname="Un microservicio al azar">
+  <intProp name="InterleaveControl.style">1</intProp>
+</RandomController>
+<hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="API · salud de ms-organizacion">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/organizacion/actuator/health</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="API · salud de ms-empleados">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/empleados/actuator/health</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="API · salud de ms-turnos">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/turnos/actuator/health</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="API · salud de ms-asignacion">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/asignacion/actuator/health</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="API · salud de ms-reportes">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/reportes/actuator/health</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree></hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="CP-01 · API sin token responde 401">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/api/v1/empresa</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 401">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">401</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree>
+</hashTree>
+  <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Autenticado · Mis turnos, calendario y propuesta">
+  <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+  <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+    <boolProp name="LoopController.continue_forever">false</boolProp>
+    <intProp name="LoopController.loops">-1</intProp>
+  </elementProp>
+  <stringProp name="ThreadGroup.num_threads">${__groovy(props.getProperty('token'\,'').trim() ? props.getProperty('usuarios'\,'50') : '0')}</stringProp>
+  <stringProp name="ThreadGroup.ramp_time">${rampa}</stringProp>
+  <boolProp name="ThreadGroup.scheduler">true</boolProp>
+  <stringProp name="ThreadGroup.duration">${duracion}</stringProp>
+  <stringProp name="ThreadGroup.delay">0</stringProp>
+  <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+</ThreadGroup>
+<hashTree>
+  <UniformRandomTimer guiclass="UniformRandomTimerGui" testclass="UniformRandomTimer" testname="Tiempo de lectura 1 a 3 s">
+    <stringProp name="ConstantTimer.delay">1000</stringProp>
+    <stringProp name="RandomTimer.range">2000</stringProp>
+  </UniformRandomTimer>
+  <hashTree/>
+  <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Token de Entra">
+    <collectionProp name="HeaderManager.headers">
+      <elementProp name="" elementType="Header"><stringProp name="Header.name">Authorization</stringProp><stringProp name="Header.value">Bearer ${__P(token,)}</stringProp></elementProp>
+      <elementProp name="" elementType="Header"><stringProp name="Header.name">Accept-Encoding</stringProp><stringProp name="Header.value">gzip</stringProp></elementProp>
+    </collectionProp>
+  </HeaderManager>
+  <hashTree/><ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="70 % · Mis turnos">
+  <intProp name="ThroughputController.style">1</intProp>
+  <boolProp name="ThroughputController.perThread">false</boolProp>
+  <intProp name="ThroughputController.maxThroughput">1</intProp>
+  <FloatProperty><name>ThroughputController.percentThroughput</name><value>70.0</value><savedValue>0.0</savedValue></FloatProperty>
+</ThroughputController>
+<hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Mis turnos">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/api/v1/calendarios/mis-turnos?anio=${anio}&amp;mes=${mes}</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree></hashTree><ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="20 % · Calendario del equipo">
+  <intProp name="ThroughputController.style">1</intProp>
+  <boolProp name="ThroughputController.perThread">false</boolProp>
+  <intProp name="ThroughputController.maxThroughput">1</intProp>
+  <FloatProperty><name>ThroughputController.percentThroughput</name><value>20.0</value><savedValue>0.0</savedValue></FloatProperty>
+</ThroughputController>
+<hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Calendario del equipo">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/api/v1/calendarios?equipoId=${equipo}&amp;anio=${anio}&amp;mes=${mes}</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">8</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree></hashTree><ThroughputController guiclass="ThroughputControllerGui" testclass="ThroughputController" testname="10 % · Propuesta del mes">
+  <intProp name="ThroughputController.style">1</intProp>
+  <boolProp name="ThroughputController.perThread">false</boolProp>
+  <intProp name="ThroughputController.maxThroughput">1</intProp>
+  <FloatProperty><name>ThroughputController.percentThroughput</name><value>10.0</value><savedValue>0.0</savedValue></FloatProperty>
+</ThroughputController>
+<hashTree><HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="Propuesta vigente">
+  <elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+  <stringProp name="HTTPSampler.domain">${api}</stringProp>
+  <stringProp name="HTTPSampler.protocol">${__P(protocolo,https)}</stringProp>
+  <stringProp name="HTTPSampler.port">${__P(puerto,)}</stringProp>
+  <stringProp name="HTTPSampler.path">/api/v1/propuestas?equipoId=${equipo}&amp;anio=${anio}&amp;mes=${mes}</stringProp>
+  <stringProp name="HTTPSampler.method">GET</stringProp>
+  <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+  <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+  <stringProp name="HTTPSampler.connect_timeout">10000</stringProp>
+  <stringProp name="HTTPSampler.response_timeout">30000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+  <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Código esperado 200|204">
+    <collectionProp name="Asserion.test_strings"><stringProp name="0">200</stringProp><stringProp name="1">204</stringProp></collectionProp>
+    <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+    <boolProp name="Assertion.assume_success">true</boolProp>
+    <intProp name="Assertion.test_type">40</intProp>
+  </ResponseAssertion>
+  <hashTree/>
+  
+</hashTree></hashTree>
+</hashTree>
+</hashTree>
+</hashTree>
+</jmeterTestPlan>

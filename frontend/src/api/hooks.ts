@@ -217,6 +217,15 @@ export const useMisTurnos = (anio: number, mes: number) =>
 export const useDirectorio = () =>
   useQuery({ queryKey: ['directorio'], queryFn: () => api<PersonaDirectorio[]>('/api/v1/empleados/directorio'), staleTime: 60_000 })
 
+/** CP-30 · Quiénes no pueden cubrir turnos en una fecha (solo identificadores, de toda la empresa). */
+export const useNoDisponibles = (fecha: string | null) =>
+  useQuery({
+    queryKey: ['no-disponibles', fecha],
+    queryFn: () => api<{ fecha: string; empleadoIds: number[] }>(`/api/v1/empleados/disponibilidad/no-disponibles?fecha=${fecha}`),
+    enabled: !!fecha,
+    staleTime: 30_000,
+  })
+
 /** F10 · Reemplazos con doble aprobación (ms-turnos). */
 export const useReemplazos = (bandeja: boolean) =>
   useQuery({ queryKey: ['reemplazos', bandeja], queryFn: () => api<Reemplazo[]>(`/api/v1/reemplazos?bandeja=${bandeja}`) })

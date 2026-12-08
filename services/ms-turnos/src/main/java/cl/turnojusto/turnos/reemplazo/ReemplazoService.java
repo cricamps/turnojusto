@@ -132,6 +132,7 @@ public class ReemplazoService {
         if (reemplazante.id().equals(a.getEmpleadoId())) {
             throw new ReglaNegocioException("Elige a otra persona: no puedes reemplazarte a ti mismo");
         }
+        validarDisponible(reemplazante.id(), a.getFecha());
         validarSinChoque(ctx, reemplazante.id(), a.getFecha(), tipo);
 
         Reemplazo r = new Reemplazo(ctx.empresaId(), a.getSucursalId(), a.getId(), a.getEmpleadoId(),
@@ -140,6 +141,13 @@ public class ReemplazoService {
         Reemplazo guardado = reemplazos.saveAndFlush(r);
         eventos.registrar(ctx.empresaId(), "ReemplazoSolicitado", guardado.getId(), datosEvento(guardado, a, true));
         return aRespuesta(ctx, guardado, a, tipo);
+    }
+
+    /** CP-30: no se acepta a quien registró que no puede cubrir turnos ese día (cualquier tipo de restricción). */
+    private void validarDisponible(Long reemplazanteId, LocalDate fecha) {
+        if (empleados.noDisponibles(fecha).contains(reemplazanteId)) {
+            throw new ReglaNegocioException("Reemplazante no disponible: registró que no puede cubrir turnos ese día");
+        }
     }
 
     /** El reemplazante no puede tener otro turno publicado que se cruce ese día. */
@@ -181,6 +189,10 @@ public class ReemplazoService {
         Lado lado = ladoQuePuede(ctx, r, req == null ? null : req.lado());
         if (lado == null) {
             throw new ReglaNegocioException("No te corresponde decidir esta solicitud o ya la decidiste");
+        }
+        if (aprueba) {
+            // La disponibilidad pudo cambiar después de la solicitud: se vuelve a revisar al aprobar (CP-30).
+            validarDisponible(r.getReemplazanteId(), a.getFecha());
         }
         boolean aprobado = r.decidir(lado, aprueba, req == null ? null : req.comentario(), ctx.empleadoId(),
                 ctx.oid(), ahora());

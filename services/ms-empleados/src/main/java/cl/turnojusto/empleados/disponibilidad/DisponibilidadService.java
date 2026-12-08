@@ -100,6 +100,16 @@ public class DisponibilidadService {
                 .map(d -> aRespuesta(ctx, d)).toList();
     }
 
+    /**
+     * Quiénes de la empresa no pueden cubrir turnos en la fecha (CP-30). Solo entrega identificadores,
+     * sin tipo ni motivo, para que cualquier rol pueda filtrar a los reemplazantes de otra sucursal
+     * sin ver el detalle de la restricción.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> noDisponibles(ContextoUsuario ctx, LocalDate fecha) {
+        return restricciones.noDisponiblesEl(ctx.empresaId(), fecha);
+    }
+
     private boolean eliminable(ContextoUsuario ctx, Disponibilidad d) {
         return ctx.rol() != Rol.EMPLEADO || d.getFechaDesde().isAfter(hoy());
     }

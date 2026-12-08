@@ -34,6 +34,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -186,6 +187,35 @@ class ReemplazoServiceTest {
         when(asignaciones.publicadosDe(1000L, 3003L, VIERNES_4, VIERNES_4)).thenReturn(List.of(otro));
         assertThatThrownBy(() -> servicio.solicitar(VALENTINA, new SolicitudRequest(7L, 3003L, "x")))
                 .isInstanceOf(ConflictoException.class).hasMessageContaining("se cruza");
+    }
+
+    @Test
+    @DisplayName("CP-30: no se acepta como reemplazante a quien registró «no puede» ese día (422 «Reemplazante no disponible»)")
+    void reemplazanteNoDisponible() {
+        when(empleados.noDisponibles(VIERNES_4)).thenReturn(Set.of(3003L));
+        assertThatThrownBy(() -> servicio.solicitar(VALENTINA, new SolicitudRequest(7L, 3003L, "x")))
+                .isInstanceOf(ReglaNegocioException.class).hasMessageContaining("Reemplazante no disponible");
+        verify(reemplazos, never()).saveAndFlush(any());
+        verify(eventos, never()).registrar(any(), any(), any(), anyMap());
+    }
+
+    @Test
+    @DisplayName("CP-30: la restricción de otra persona no impide elegir a quien sí está disponible")
+    void otraPersonaNoDisponible() {
+        when(empleados.noDisponibles(VIERNES_4)).thenReturn(Set.of(3010L));
+        var r = servicio.solicitar(VALENTINA, new SolicitudRequest(7L, 3003L, "Control médico"));
+        assertThat(r.estado()).isEqualTo(Reemplazo.SOLICITADO);
+    }
+
+    @Test
+    @DisplayName("CP-30: si el reemplazante registra «no puede» después de la solicitud, no se puede aprobar y el turno no cambia")
+    void noSeApruebaSiDejoDeEstarDisponible() {
+        guardado(3003L, 1001L);
+        when(empleados.noDisponibles(VIERNES_4)).thenReturn(Set.of(3003L));
+        assertThatThrownBy(() -> servicio.decidir(COORD_CENTRO, 55L, true, null))
+                .isInstanceOf(ReglaNegocioException.class).hasMessageContaining("Reemplazante no disponible");
+        assertThat(turno.getEmpleadoEfectivoId()).isNull();
+        verify(historial, never()).save(any());
     }
 
     @Test

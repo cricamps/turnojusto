@@ -2,6 +2,7 @@ package cl.turnojusto.empleados.disponibilidad;
 
 import cl.turnojusto.empleados.disponibilidad.DisponibilidadDtos.DisponibilidadRequest;
 import cl.turnojusto.empleados.disponibilidad.DisponibilidadDtos.DisponibilidadResponse;
+import cl.turnojusto.empleados.disponibilidad.DisponibilidadDtos.NoDisponiblesResponse;
 import cl.turnojusto.empleados.seguridad.ContextoActual;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -42,6 +43,13 @@ public class DisponibilidadController {
                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return servicio.delEquipo(ContextoActual.obtener(), equipoId, desde, hasta);
+    }
+
+    @GetMapping("/disponibilidad/no-disponibles")
+    @Operation(summary = "Quiénes de la empresa no pueden cubrir turnos en una fecha (CP-30; sin tipo ni motivo)")
+    public NoDisponiblesResponse noDisponibles(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+        return new NoDisponiblesResponse(fecha, servicio.noDisponibles(ContextoActual.obtener(), fecha));
     }
 
     @GetMapping("/{id}/disponibilidad")

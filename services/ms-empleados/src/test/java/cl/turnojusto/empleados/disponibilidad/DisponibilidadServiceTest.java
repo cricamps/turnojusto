@@ -152,4 +152,13 @@ class DisponibilidadServiceTest {
         servicio.delEquipo(ADMIN, 2001L, desde, hasta);
         verify(repositorio).delEquipo(any(), any(), isNull(), any(), any());
     }
+
+    @Test
+    @DisplayName("CP-30: entrega solo los identificadores de quienes no pueden ese día, de toda la empresa")
+    void noDisponiblesDeLaEmpresa() {
+        when(repositorio.noDisponiblesEl(1000L, VIERNES_4)).thenReturn(List.of(3003L, 3010L));
+        assertThat(servicio.noDisponibles(COORD, VIERNES_4)).containsExactly(3003L, 3010L);
+        assertThat(servicio.noDisponibles(MATIAS, VIERNES_4)).containsExactly(3003L, 3010L);
+        verify(repositorio, never()).delEquipo(any(), any(), any(), any(), any());
+    }
 }

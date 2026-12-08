@@ -1,5 +1,6 @@
 package cl.turnojusto.turnos.integracion;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -18,6 +19,12 @@ public interface ConsultaEmpleados {
      * los avisos por correo (F11).
      */
     List<Contacto> contactos(Collection<Long> ids, Collection<Long> coordinadoresDeSucursales);
+
+    /**
+     * Personas de la empresa que registraron una restricción de disponibilidad («no puede», vacaciones,
+     * licencia o permiso) que cubre la fecha (CP-30).
+     */
+    Set<Long> noDisponibles(LocalDate fecha);
 
     record Persona(Long id, String nombre, Long sucursalId, Long equipoId) {
     }

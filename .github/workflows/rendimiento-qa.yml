@@ -1,0 +1,101 @@
+# Prueba de rendimiento contra QA (Sprint 4, CP-12): ejecuta el plan JMeter de pruebas/jmeter y luego
+# lee de CloudWatch el consumo de CPU y memoria de cada microservicio y la latencia del API Gateway y del ALB
+# durante la ventana de la prueba. Se ejecuta a mano (consume créditos del Learner Lab).
+name: Rendimiento QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      usuarios:
+        description: "Usuarios virtuales concurrentes"
+        default: "50"
+      duracion:
+        description: "Duración en segundos (CP-12: 600)"
+        default: "600"
+      etiqueta:
+        description: "Nombre de la medición (por ejemplo, linea-base u optimizado)"
+        default: "medicion"
+
+permissions:
+  contents: read
+
+env:
+  API_HOST: xqreqimyij.execute-api.us-east-1.amazonaws.com
+  WEB_HOST: turnojusto.xkcx.cl
+
+jobs:
+  jmeter:
+    name: JMeter · ${{ inputs.usuarios }} usuarios por ${{ inputs.duracion }} s
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      inicio: ${{ steps.ventana.outputs.inicio }}
+      fin: ${{ steps.ventana.outputs.fin }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: ¿QA está encendido?
+        run: |
+          for s in organizacion empleados turnos asignacion reportes; do
+            c=$(curl -s -o /dev/null -w "%{http_code}" "https://${API_HOST}/${s}/actuator/health")
+            echo "ms-${s}: ${c}"
+            [ "$c" = "200" ] || { echo "::error::ms-${s} no responde (QA apagado o pausado)"; exit 1; }
+          done
+      - name: Ejecutar el plan
+        id: ventana
+        run: |
+          echo "inicio=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          mvn -B -q -f pruebas/jmeter/pom.xml verify \
+            -Dapi=${API_HOST} -Dweb=${WEB_HOST} \
+            -Dusuarios=${{ inputs.usuarios }} -Dusuarios_anonimos=${{ inputs.usuarios }} \
+            -Dduracion=${{ inputs.duracion }} -Drampa=60
+          echo "fin=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Resumen contra los criterios de CP-12
+        run: python3 pruebas/jmeter/resumen.py pruebas/jmeter/target/jmeter/reports/*/statistics.json "${{ inputs.etiqueta }}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jmeter-${{ inputs.etiqueta }}
+          path: |
+            pruebas/jmeter/target/jmeter/reports/
+            pruebas/jmeter/target/jmeter/results/
+            pruebas/jmeter/target/jmeter/logs/
+
+  metricas:
+    name: CloudWatch · CPU, memoria y latencia
+    needs: jmeter
+    if: always() && needs.jmeter.outputs.inicio != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Credenciales del Learner Lab
+        env:
+          CREDENCIALES: ${{ secrets.AWS_CREDENCIALES }}
+        run: |
+          printf '%s\n' "$CREDENCIALES" | tr -d '\r' > /tmp/cred.ini
+          for k in aws_access_key_id aws_secret_access_key aws_session_token; do
+            v=$(sed -n "s/^[[:space:]]*$k[[:space:]]*=[[:space:]]*//p" /tmp/cred.ini | head -1)
+            echo "::add-mask::$v"
+            echo "$(echo $k | tr a-z A-Z)=$v" >> "$GITHUB_ENV"
+          done
+          rm /tmp/cred.ini
+      - name: Leer las métricas de la ventana de prueba
+        env:
+          AWS_REGION: us-east-1
+          INICIO: ${{ needs.jmeter.outputs.inicio }}
+          FIN: ${{ needs.jmeter.outputs.fin }}
+        run: |
+          sleep 120   # CloudWatch publica las métricas de ECS con 1 a 2 minutos de retraso
+          python3 pruebas/jmeter/metricas_cloudwatch.py "${{ inputs.etiqueta }}" > metricas.md
+          cat metricas.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloudwatch-${{ inputs.etiqueta }}
+          path: |
+            metricas.md
+            metricas.json

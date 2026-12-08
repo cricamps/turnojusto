@@ -20,6 +20,16 @@ public interface DisponibilidadRepository extends JpaRepository<Disponibilidad, 
     boolean existeCruce(@Param("empleadoId") Long empleadoId, @Param("desde") LocalDate desde,
                         @Param("hasta") LocalDate hasta);
 
+    /**
+     * Personas de la empresa con alguna restricción (cualquier tipo) que cubre la fecha. Lo usa ms-turnos
+     * para no aceptar como reemplazante a quien no puede ese día (CP-30).
+     */
+    @Query("""
+            select distinct d.empleadoId from Disponibilidad d
+             where d.empresaId = :empresaId and d.fechaDesde <= :fecha and d.fechaHasta >= :fecha
+             order by d.empleadoId""")
+    List<Long> noDisponiblesEl(@Param("empresaId") Long empresaId, @Param("fecha") LocalDate fecha);
+
     /** Restricciones de los integrantes actuales de un equipo que se cruzan con el rango. */
     @Query("""
             select d from Disponibilidad d, Empleado e

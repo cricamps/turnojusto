@@ -1,5 +1,6 @@
 package cl.turnojusto.turnos.integracion;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -71,6 +72,18 @@ public class ClientesRest implements ConsultaOrganizacion, ConsultaEmpleados {
                 .body(new SolicitudContactos(List.copyOf(ids), List.copyOf(coordinadoresDeSucursales)))
                 .retrieve().body(Contacto[].class), "No se pudieron leer los contactos");
         return contactos == null ? List.of() : List.of(contactos);
+    }
+
+    @Override
+    public Set<Long> noDisponibles(LocalDate fecha) {
+        NoDisponibles r = empleados.leer(c -> c.get()
+                .uri(u -> u.path("/api/v1/empleados/disponibilidad/no-disponibles").queryParam("fecha", fecha).build())
+                .header(ClienteServicio.AUTORIZACION, ClienteServicio.bearer())
+                .retrieve().body(NoDisponibles.class), "No se pudo leer la disponibilidad");
+        return r == null || r.empleadoIds() == null ? Set.of() : Set.copyOf(r.empleadoIds());
+    }
+
+    record NoDisponibles(LocalDate fecha, List<Long> empleadoIds) {
     }
 
     record SolicitudContactos(List<Long> ids, List<Long> coordinadoresDeSucursales) {
