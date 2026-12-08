@@ -45,6 +45,8 @@ class ConfigTurnoServiceTest {
     AsignacionTurnoRepository asignaciones;
     @Mock
     ConsultaOrganizacion organizacion;
+    @Mock
+    CatalogoTurnos catalogo;
     @InjectMocks
     ConfigTurnoService servicio;
 
@@ -140,5 +142,12 @@ class ConfigTurnoServiceTest {
         assertThat(ConfigTurno.fueraDeHorario("22:00", "02:00", "09:00", "23:59")).isTrue();
         assertThat(ConfigTurno.fueraDeHorario("08:00", "10:00", "09:00", "19:00")).isTrue();
         assertThat(ConfigTurno.fueraDeHorario("10:00", "19:00", "09:00", "19:00")).isFalse();
+    }
+
+    @Test
+    @DisplayName("O-4: crear un turno descarta la caché de configuración para que Mis turnos y el calendario lo vean")
+    void crearInvalidaLaCache() {
+        servicio.crear(COORD, viernesTarde(2));
+        org.mockito.Mockito.verify(catalogo).invalidar();
     }
 }

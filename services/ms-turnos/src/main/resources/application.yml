@@ -5,6 +5,11 @@ server:
   servlet:
     context-path: ${TJ_CONTEXT_PATH:}
   shutdown: graceful
+  # O-2 (S8): respuestas JSON comprimidas con gzip; el calendario y los reportes viajan de AWS a Chile
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1024
 
 spring:
   application:
@@ -17,9 +22,13 @@ spring:
     username: ${TJ_DB_USUARIO:TUR_APP}
     password: ${TJ_DB_CLAVE:}
     hikari:
-      maximum-pool-size: 5
-      minimum-idle: 1
+      # O-3 (S8): pool fijo y precalentado. La base está en Oracle Cloud (Santiago) y abrir una conexión
+      # TLS desde AWS (Virginia) tarda más de un segundo; con 1 conexión mínima, cada alza de usuarios
+      # esperaba conexiones nuevas. Total de los 4 servicios: 21 de las 30 sesiones de Always Free.
+      maximum-pool-size: 8
+      minimum-idle: 8
       connection-timeout: 20000
+      keepalive-time: 240000
   jpa:
     open-in-view: false
     hibernate:
@@ -28,6 +37,10 @@ spring:
       hibernate:
         default_schema: TUR
         jdbc.time_zone: UTC
+        # O-3 (S8): el driver de Oracle trae 10 filas por viaje; un calendario de un equipo grande
+        # necesitaba más de 10 viajes entre nubes. Con 200 filas por viaje basta uno.
+        jdbc.fetch_size: 200
+        default_batch_fetch_size: 50
   security:
     oauth2:
       resourceserver:

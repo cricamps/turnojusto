@@ -6,6 +6,11 @@ server:
   servlet:
     context-path: ${TJ_CONTEXT_PATH:}
   shutdown: graceful
+  # O-2 (S8): respuestas JSON comprimidas con gzip; el calendario y los reportes viajan de AWS a Chile
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json
+    min-response-size: 1024
 
 spring:
   application:

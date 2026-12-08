@@ -82,7 +82,7 @@ class LiberacionYReasignacionTest {
         JsonMapper json = JsonMapper.builder().build();
         liberacion = new LiberacionService(asignaciones, historial, reemplazos, json);
         calendario = new CalendarioService(calendarios, asignaciones, historial, configuraciones, organizacion, empleados,
-                eventos, json);
+                eventos, json, new cl.turnojusto.turnos.configuracion.CatalogoTurnos(configuraciones, java.util.Optional.empty()));
         cajas = new Calendario(1000L, 1001L, 2001L, FUTURO.getYear(), FUTURO.getMonthValue(), 1, 77L, "oid-c");
         id(cajas, Calendario.class, 900L);
         deValentina = new AsignacionTurno(1000L, 1001L, 5001L, FUTURO, 3002L, false, null);
