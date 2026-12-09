@@ -41,6 +41,12 @@ spring:
         # necesitaba más de 10 viajes entre nubes. Con 200 filas por viaje basta uno.
         jdbc.fetch_size: 200
         default_batch_fetch_size: 50
+        # O-8 (S8): la propuesta de un mes son cientos de filas (detalle, cuotas y excepciones).
+        # Con secuencias de 50 (ver entidades) Hibernate las envía en lotes de 50 por viaje.
+        jdbc.batch_size: 50
+        order_inserts: true
+        order_updates: true
+        jdbc.batch_versioned_data: true
   security:
     oauth2:
       resourceserver:

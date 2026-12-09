@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 
 /** Equidad de una persona en la propuesta: c, e, asignados y desviación (ASG.PROPUESTA_CUOTA). */
@@ -16,7 +17,10 @@ import jakarta.persistence.Table;
 public class PropuestaCuota {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // O-8 (S8): identificadores desde una secuencia que reserva 50 por viaje, para que Hibernate
+    // inserte por lotes; con IDENTITY cada fila era un viaje AWS → Oracle Cloud (D-16)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seq-propuesta-cuota")
+    @SequenceGenerator(name = "seq-propuesta-cuota", sequenceName = "SEQ_PROPUESTA_CUOTA", allocationSize = 50)
     @Column(name = "CUOTA_ID")
     private Long id;
 

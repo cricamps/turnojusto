@@ -116,8 +116,13 @@ public class PropuestaService {
         p.registrarIndicadores(r.totalTurnosPersona(), r.sumaCapacidad(), r.desviacionMaxima(), r.pctExcepciones(),
                 duracion, expansion.omitidos().size());
         Propuesta guardada = propuestas.save(p);
-        LOG.info("Propuesta {} del equipo {} para {}: T={}, Σc={}, desviación máxima {}, {} ms", guardada.getId(),
-                equipoId, periodo, r.totalTurnosPersona(), r.sumaCapacidad(), r.desviacionMaxima(), duracion);
+        propuestas.flush();
+        // O-8 (S8): el tiempo total incluye guardar las filas en Oracle, que era la parte más lenta (D-16)
+        long total = (System.nanoTime() - inicio) / 1_000_000;
+        LOG.info("Propuesta {} del equipo {} para {}: T={}, Σc={}, desviación máxima {}, {} ms de cálculo, "
+                + "{} ms con el guardado ({} filas)", guardada.getId(), equipoId, periodo, r.totalTurnosPersona(),
+                r.sumaCapacidad(), r.desviacionMaxima(), duracion, total,
+                1 + r.cuotas().size() + r.asignaciones().size() + r.excepciones().size());
         return PropuestaResponse.de(guardada);
     }
 
