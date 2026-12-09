@@ -1,23 +1,31 @@
 import { Box, CircularProgress } from '@mui/material'
 import { AuthenticatedTemplate, UnauthenticatedTemplate, useIsAuthenticated } from '@azure/msal-react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ErrorApi } from './api/cliente'
 import { usePerfil } from './api/hooks'
 import { Layout } from './componentes/Layout'
-import { EmpleadoDetalle } from './paginas/EmpleadoDetalle'
-import { Empleados } from './paginas/Empleados'
-import { Empresa } from './paginas/Empresa'
-import { Equipos } from './paginas/Equipos'
-import { Inicio } from './paginas/Inicio'
-import { Calendario } from './paginas/Calendario'
-import { Feriados } from './paginas/Feriados'
 import { Login } from './paginas/Login'
-import { MiDisponibilidad } from './paginas/MiDisponibilidad'
-import { MisTurnos } from './paginas/MisTurnos'
-import { Reemplazos } from './paginas/Reemplazos'
-import { Reportes } from './paginas/Reportes'
-import { Turnos } from './paginas/Turnos'
 import { SinAcceso } from './paginas/SinAcceso'
+
+// Optimización S8: cada pantalla se descarga recién cuando se abre (code splitting). La carga inicial
+// solo trae el inicio de sesión, el marco y la pantalla de entrada del rol.
+const pagina = <T,>(cargar: () => Promise<T>, nombre: keyof T) =>
+  lazy(() => cargar().then((m) => ({ default: m[nombre] as ComponentType<any> })))
+const Calendario = pagina(() => import('./paginas/Calendario'), 'Calendario')
+const EmpleadoDetalle = pagina(() => import('./paginas/EmpleadoDetalle'), 'EmpleadoDetalle')
+const Empleados = pagina(() => import('./paginas/Empleados'), 'Empleados')
+const Empresa = pagina(() => import('./paginas/Empresa'), 'Empresa')
+const Equipos = pagina(() => import('./paginas/Equipos'), 'Equipos')
+const Feriados = pagina(() => import('./paginas/Feriados'), 'Feriados')
+const Inicio = pagina(() => import('./paginas/Inicio'), 'Inicio')
+const MiDisponibilidad = pagina(() => import('./paginas/MiDisponibilidad'), 'MiDisponibilidad')
+const MisTurnos = pagina(() => import('./paginas/MisTurnos'), 'MisTurnos')
+const Reemplazos = pagina(() => import('./paginas/Reemplazos'), 'Reemplazos')
+const Reportes = pagina(() => import('./paginas/Reportes'), 'Reportes')
+const Turnos = pagina(() => import('./paginas/Turnos'), 'Turnos')
+
+const Cargando = () => <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '50vh' }}><CircularProgress /></Box>
 
 function AppAutenticada() {
   const autenticado = useIsAuthenticated()
@@ -32,6 +40,7 @@ function AppAutenticada() {
   }
   const esEmpleado = perfil.rol === 'EMPLEADO'
   return (
+    <Suspense fallback={<Cargando />}>
     <Routes>
       <Route element={<Layout perfil={perfil} />}>
         <Route index element={esEmpleado ? <Navigate to="/mis-turnos" replace /> : <Inicio perfil={perfil} />} />
@@ -50,6 +59,7 @@ function AppAutenticada() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </Suspense>
   )
 }
 

@@ -11,6 +11,7 @@ import cl.turnojusto.turnos.calendario.CalendarioDtos.TurnoPublicadoResponse;
 import cl.turnojusto.turnos.comun.ConflictoException;
 import cl.turnojusto.turnos.comun.RecursoNoEncontradoException;
 import cl.turnojusto.turnos.comun.ReglaNegocioException;
+import cl.turnojusto.turnos.configuracion.CatalogoTurnos;
 import cl.turnojusto.turnos.configuracion.ConfigTurno;
 import cl.turnojusto.turnos.configuracion.ConfigTurnoRepository;
 import cl.turnojusto.turnos.integracion.ConsultaEmpleados;
@@ -56,11 +57,13 @@ public class CalendarioService {
     private final RegistroEventos eventos;
     private final JsonMapper json;
     private final Destinatarios destinatarios;
+    private final CatalogoTurnos catalogo;
 
     public CalendarioService(CalendarioRepository calendarios, AsignacionTurnoRepository asignaciones,
                              HistorialCambioRepository historial, ConfigTurnoRepository configuraciones,
                              ConsultaOrganizacion organizacion, ConsultaEmpleados empleados, RegistroEventos eventos,
-                             JsonMapper json) {
+                             JsonMapper json, CatalogoTurnos catalogo) {
+        this.catalogo = catalogo;
         this.calendarios = calendarios;
         this.asignaciones = asignaciones;
         this.historial = historial;
@@ -193,8 +196,8 @@ public class CalendarioService {
     /** Calendario publicado de un equipo y mes, si existe. */
     @Transactional(readOnly = true)
     public Optional<CalendarioResponse> publicado(ContextoUsuario ctx, Long equipoId, int anio, int mes) {
-        return calendarios.findByEmpresaIdAndEquipoIdAndAnioAndMesAndEstado(ctx.empresaId(), equipoId, anio, mes,
-                        Calendario.PUBLICADO)
+        // O-5: calendario y asignaciones en una sola consulta (antes eran dos viajes a la base de datos)
+        return calendarios.publicadoConAsignaciones(ctx.empresaId(), equipoId, anio, mes)
                 .filter(c -> visible(ctx, c))
                 .map(c -> aRespuesta(c, turnos(ctx, c)));
     }
@@ -218,9 +221,9 @@ public class CalendarioService {
         YearMonth periodo = YearMonth.of(anio, mes);
         List<AsignacionTurno> lista = asignaciones.publicadosDe(ctx.empresaId(), ctx.empleadoId(), periodo.atDay(1),
                 periodo.atEndOfMonth());
-        Map<Long, ConfigTurno> tipos = configuraciones.findAllById(
-                        lista.stream().map(AsignacionTurno::getConfigTurnoId).collect(Collectors.toSet())).stream()
-                .collect(Collectors.toMap(ConfigTurno::getId, Function.identity()));
+        // O-4: la configuración de turnos sale de la caché por equipo (un viaje menos a la base de datos)
+        Map<Long, ConfigTurno> tipos = catalogo.porId(ctx.empresaId(),
+                lista.stream().map(a -> a.getCalendario().getEquipoId()).collect(Collectors.toSet()));
         return lista.stream().filter(a -> !"LIBERADO".equals(a.getEstado()))
                 .filter(a -> a.getEmpleadoEfectivoId() == null
                         || a.getEmpleadoEfectivoId().equals(ctx.empleadoId()))
@@ -281,7 +284,7 @@ public class CalendarioService {
     }
 
     private Map<Long, ConfigTurno> turnos(ContextoUsuario ctx, Calendario c) {
-        return configuraciones.findByEmpresaIdAndEquipoIdOrderByDiaSemanaAscHoraInicioAsc(ctx.empresaId(), c.getEquipoId())
+        return catalogo.delEquipo(ctx.empresaId(), c.getEquipoId())
                 .stream().collect(Collectors.toMap(ConfigTurno::getId, Function.identity()));
     }
 

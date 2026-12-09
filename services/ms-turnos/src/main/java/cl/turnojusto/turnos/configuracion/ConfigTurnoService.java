@@ -33,12 +33,14 @@ public class ConfigTurnoService {
     private final ConfigTurnoRepository configuraciones;
     private final AsignacionTurnoRepository asignaciones;
     private final ConsultaOrganizacion organizacion;
+    private final CatalogoTurnos catalogo;
 
     public ConfigTurnoService(ConfigTurnoRepository configuraciones, AsignacionTurnoRepository asignaciones,
-                              ConsultaOrganizacion organizacion) {
+                              ConsultaOrganizacion organizacion, CatalogoTurnos catalogo) {
         this.configuraciones = configuraciones;
         this.asignaciones = asignaciones;
         this.organizacion = organizacion;
+        this.catalogo = catalogo;
     }
 
     /** Turnos de un equipo, o de todos los equipos visibles si no se indica equipo. */
@@ -64,7 +66,9 @@ public class ConfigTurnoService {
         ConfigTurno c = new ConfigTurno(ctx.empresaId(), equipo.sucursalId(), equipo.id());
         definir(c, req, sucursal);
         c.auditar(ctx.oid());
-        return ConfigTurnoResponse.de(configuraciones.save(c));
+        ConfigTurno guardado = configuraciones.save(c);
+        catalogo.invalidar();
+        return ConfigTurnoResponse.de(guardado);
     }
 
     @Transactional
@@ -80,7 +84,9 @@ public class ConfigTurnoService {
         validarDuplicado(req, id);
         definir(c, req, organizacion.sucursal(c.getSucursalId()));
         c.auditar(ctx.oid());
-        return ConfigTurnoResponse.de(configuraciones.save(c));
+        ConfigTurno guardado = configuraciones.save(c);
+        catalogo.invalidar();
+        return ConfigTurnoResponse.de(guardado);
     }
 
     @Transactional
@@ -88,7 +94,9 @@ public class ConfigTurnoService {
         ConfigTurno c = cargar(ctx, id);
         c.finalizarVigencia(hasta);
         c.auditar(ctx.oid());
-        return ConfigTurnoResponse.de(configuraciones.save(c));
+        ConfigTurno guardado = configuraciones.save(c);
+        catalogo.invalidar();
+        return ConfigTurnoResponse.de(guardado);
     }
 
     @Transactional
@@ -101,7 +109,9 @@ public class ConfigTurnoService {
         }
         c.cambiarEstado(activo);
         c.auditar(ctx.oid());
-        return ConfigTurnoResponse.de(configuraciones.save(c));
+        ConfigTurno guardado = configuraciones.save(c);
+        catalogo.invalidar();
+        return ConfigTurnoResponse.de(guardado);
     }
 
     private void definir(ConfigTurno c, ConfigTurnoRequest req, Sucursal sucursal) {

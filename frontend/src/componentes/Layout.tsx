@@ -13,11 +13,11 @@ import ScheduleIcon from '@mui/icons-material/ScheduleOutlined'
 import ShieldIcon from '@mui/icons-material/VerifiedUserOutlined'
 import SwapIcon from '@mui/icons-material/SwapHorizOutlined'
 import {
-  AppBar, Box, Chip, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Menu,
+  AppBar, Box, Chip, CircularProgress, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Menu,
   MenuItem, Stack, Toolbar, Tooltip, Typography, useMediaQuery,
 } from '@mui/material'
 import { useMsal } from '@azure/msal-react'
-import { useState, type ReactNode } from 'react'
+import { Suspense, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Perfil } from '../api/tipos'
 import { useSucursales } from '../api/hooks'
@@ -166,7 +166,10 @@ export function Layout({ perfil }: { perfil: Perfil }) {
           </Toolbar>
         </AppBar>
         <Box component="main" sx={{ p: { xs: 2, md: 4 }, maxWidth: 1400 }}>
-          <Outlet />
+          {/* La pantalla se descarga al abrirla (S8): el marco y el menú quedan visibles mientras tanto */}
+          <Suspense fallback={<Box sx={{ display: 'grid', placeItems: 'center', minHeight: '40vh' }}><CircularProgress /></Box>}>
+            <Outlet />
+          </Suspense>
         </Box>
       </Box>
     </Box>

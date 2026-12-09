@@ -15,6 +15,7 @@ import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionRequest;
 import cl.turnojusto.turnos.calendario.CalendarioDtos.PublicacionResponse;
 import cl.turnojusto.turnos.comun.RecursoNoEncontradoException;
 import cl.turnojusto.turnos.comun.ReglaNegocioException;
+import cl.turnojusto.turnos.configuracion.CatalogoTurnos;
 import cl.turnojusto.turnos.configuracion.ConfigTurno;
 import cl.turnojusto.turnos.configuracion.ConfigTurnoRepository;
 import cl.turnojusto.turnos.integracion.ConsultaEmpleados;
@@ -70,7 +71,7 @@ class CalendarioServiceTest {
     @BeforeEach
     void preparar() throws Exception {
         servicio = new CalendarioService(calendarios, asignaciones, historial, configuraciones, organizacion, empleados,
-                eventos, JsonMapper.builder().build());
+                eventos, JsonMapper.builder().build(), new CatalogoTurnos(configuraciones, java.util.Optional.empty()));
         viernes = new ConfigTurno(1000L, 1001L, 2001L);
         viernes.definir("Viernes tarde", 5, "17:00", "21:00", 2, LocalDate.of(2026, 11, 1), null, "09:00", "21:00");
         Field id = ConfigTurno.class.getDeclaredField("id");
@@ -165,8 +166,6 @@ class CalendarioServiceTest {
         c.agregar(a);
         when(asignaciones.publicadosDe(1000L, 3002L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
                 .thenReturn(List.of(a));
-        when(configuraciones.findAllById(Set.of(5001L))).thenReturn(List.of(viernes));
-
         var lista = servicio.misTurnos(EMPLEADA, 2026, 12);
 
         assertThat(lista).singleElement().satisfies(t -> {
@@ -180,8 +179,7 @@ class CalendarioServiceTest {
     @DisplayName("Un empleado solo ve el calendario de su propio equipo")
     void visibilidadEmpleado() {
         Calendario otroEquipo = new Calendario(1000L, 1001L, 2002L, 2026, 12, 1, 77L, "x");
-        when(calendarios.findByEmpresaIdAndEquipoIdAndAnioAndMesAndEstado(1000L, 2002L, 2026, 12, "PUBLICADO"))
-                .thenReturn(Optional.of(otroEquipo));
+        when(calendarios.publicadoConAsignaciones(1000L, 2002L, 2026, 12)).thenReturn(Optional.of(otroEquipo));
         assertThat(servicio.publicado(EMPLEADA, 2002L, 2026, 12)).isEmpty();
     }
 
@@ -202,5 +200,37 @@ class CalendarioServiceTest {
         });
         assertThatThrownBy(() -> servicio.publicadosEntre(COORD, java.time.YearMonth.of(2026, 12),
                 java.time.YearMonth.of(2026, 11))).isInstanceOf(ReglaNegocioException.class);
+    }
+
+    @Test
+    @DisplayName("O-4: Mis turnos lee la configuración del equipo una sola vez en 5 minutos (caché por equipo)")
+    void misTurnosUsaLaCache() {
+        Calendario c = new Calendario(1000L, 1001L, 2001L, 2026, 12, 1, 77L, "x");
+        AsignacionTurno a = new AsignacionTurno(1000L, 1001L, 5001L, VIERNES_4, 3002L, false, null);
+        c.agregar(a);
+        when(asignaciones.publicadosDe(1000L, 3002L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(a));
+
+        servicio.misTurnos(EMPLEADA, 2026, 12);
+        servicio.misTurnos(EMPLEADA, 2026, 12);
+        servicio.misTurnos(EMPLEADA, 2026, 12);
+
+        verify(configuraciones, org.mockito.Mockito.times(1))
+                .findByEmpresaIdAndEquipoIdOrderByDiaSemanaAscHoraInicioAsc(1000L, 2001L);
+        verify(configuraciones, never()).findAllById(any());
+    }
+
+    @Test
+    @DisplayName("O-5: el calendario publicado se lee con sus asignaciones en una sola consulta")
+    void calendarioEnUnaConsulta() {
+        Calendario cal = new Calendario(1000L, 1001L, 2001L, 2026, 12, 1, 77L, "x");
+        cal.agregar(new AsignacionTurno(1000L, 1001L, 5001L, VIERNES_4, 3002L, false, null));
+        when(calendarios.publicadoConAsignaciones(1000L, 2001L, 2026, 12)).thenReturn(Optional.of(cal));
+
+        var r = servicio.publicado(COORD, 2001L, 2026, 12);
+
+        assertThat(r).isPresent();
+        assertThat(r.get().asignaciones()).singleElement().satisfies(x -> assertThat(x.turno()).isEqualTo("Viernes tarde"));
+        verify(calendarios, never()).findByEmpresaIdAndEquipoIdAndAnioAndMesAndEstado(any(), any(), any(), any(), any());
     }
 }

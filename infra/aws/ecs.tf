@@ -225,7 +225,10 @@ resource "aws_ecs_task_definition" "servicio" {
       { name = "TJ_JWT_EMISOR", value = var.entra_emisor },
       { name = "TJ_JWT_AUDIENCIA", value = var.entra_audiencia },
       { name = "TJ_CORS_ORIGENES", value = "${var.url_web_publica},http://localhost:5173" },
-      { name = "JAVA_TOOL_OPTIONS", value = "-Duser.timezone=America/Santiago" },
+      # O-3 (S8): Hikari no revalida una conexión usada hace menos de 30 s (por defecto revalidaba con un
+      # viaje a Oracle Cloud toda conexión inactiva por más de 0,5 s); el keepalive del pool las mantiene vivas.
+      # La memoria (MaxRAMPercentage=75) ya se fija en el Dockerfile.
+      { name = "JAVA_TOOL_OPTIONS", value = "-Duser.timezone=America/Santiago -XX:+ExitOnOutOfMemoryError -Dcom.zaxxer.hikari.aliveBypassWindowMs=30000" },
     ], [for k, v in local.entorno_extra[each.key] : { name = k, value = v }])
     secrets = concat(each.value.bd ? [
       { name = "TJ_DB_URL", valueFrom = aws_secretsmanager_secret.db_url.arn },

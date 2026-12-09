@@ -1,6 +1,6 @@
 # Trazabilidad entre el plan de pruebas y la evidencia
 
-Actualizada al 04-12-2026 (versión `v0.4.3`), a partir de la retroalimentación de la semana 6: cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
+Actualizada al 08-12-2026 (versión `v0.5.0`, semana 8; la primera versión, del 04-12-2026, respondió a la retroalimentación de la semana 6): cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
 
 **Cómo leer esta matriz**
 
@@ -9,7 +9,7 @@ Actualizada al 04-12-2026 (versión `v0.4.3`), a partir de la retroalimentación
 - **Parcial:** una parte está verificada; la columna *Qué falta* dice exactamente qué.
 - **Pendiente:** el caso no se ha ejecutado.
 
-Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
+Resumen: 20 Aprobados, 14 Parciales y 0 Pendientes de 34 casos (en la semana 7: 19, 14 y 1). En la semana 8, CP-30 pasó a Aprobado y CP-12 a Parcial.
 
 | Caso | Escenario | Evidencia automatizada | Evidencia en QA | Qué falta | Estado |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
 | CP-09 | Trasladar a un empleado de sucursal | EmpleadoServiceTest, LiberacionYReasignacionTest, ProcesadorEventosEmpleadosTest y RedactorTest («CP-09: …») | — | Comprobar en QA que Reportes conserva el acumulado anterior al traslado | **Parcial** |
 | CP-10 | Exportar el reporte mensual a Excel | ExportadorExcelTest | Descarga en QA (v0.3.0) | — | **Aprobado** |
 | CP-11 | Mis turnos en un celular de 360 px | Playwright (Pixel 5, 360 × 800) «CP-11…»; misTurnos.test.ts | — | Repetir en un celular real (Android e iPhone) | **Parcial** |
-| CP-12 | Carga de 50 usuarios concurrentes | — | — | Plan JMeter (S8) | **Pendiente** |
+| CP-12 | Carga de 50 usuarios concurrentes | RendimientoAsignadorTest «CP-12: el mes de un equipo de 50 personas se genera en menos de 10 s» (26 ms con 60 turnos y 244 cupos) | Plan JMeter `pruebas/jmeter` y workflow *Rendimiento QA*; carga autenticada `pruebas/carga` (S8) | Ejecutar los 10 minutos con 50 usuarios en QA y comparar con los criterios (p95 < 800 ms, errores < 1 %) | **Parcial** |
 | CP-13 | Empleado intenta crear un equipo | EquipoControllerTest «CP-13: el Empleado no puede crear un equipo (403) y el equipo no se crea» | Newman, carpeta «Empleado»: se omite mientras no estén los secretos QA_* | Comprobar en QA que el menú no muestra «Crear equipo» al Empleado | **Parcial** |
 | CP-14 | La generación respeta la indisponibilidad | AsignadorEquitativoTest, PropuestaServiceTest y DisponibilidadServiceTest («CP-14: …») | — | — | **Aprobado** |
 | CP-15 | Exclusión de trabajadores desactivados | AsignadorEquitativoTest, EmpleadoServiceTest (desactivar y directorio solo con activos), LiberacionYReasignacionTest, ResolutorContextoTest y RedactorTest («CP-15: …») | — | Comprobar en QA que el reporte de meses anteriores conserva su historial | **Parcial** |
@@ -42,7 +42,7 @@ Resumen: 19 Aprobados, 14 Parciales y 1 Pendiente de 34 casos.
 | CP-27 | Turno duplicado del mismo día y hora | ConfigTurnoControllerTest y ConfigTurnoServiceTest «CP-27…» | — | — | **Aprobado** |
 | CP-28 | Coordinador rechaza un reemplazo con motivo | ReemplazoServiceTest «CP-28: rechazar deja el turno con la solicitante y publica ReemplazoRechazado con el motivo»; RedactorTest «CP-08 y CP-28…» (correo con el motivo) | — | Revisar en QA el correo que recibe la solicitante | **Parcial** |
 | CP-29 | No se puede rechazar sin motivo | ReemplazoControllerTest «CP-29: rechazar sin motivo responde 400…» (nueva en S7); ReemplazoTest «CP-29: el rechazo exige motivo» | — | Prueba automatizada del botón deshabilitado (hoy verificado en el código de Reemplazos.tsx) | **Parcial** |
-| CP-30 | Solo se ofrecen reemplazantes disponibles | ReemplazoServiceTest «CP-30: el reemplazante debe estar activo y no tener otro turno que se cruce ese día» (422 y 409) | — | Excluir a quien registró «no puede» ese día y responder 422 «Reemplazante no disponible»; filtrar la lista por disponibilidad (S8) | **Parcial** |
+| CP-30 | Solo se ofrecen reemplazantes disponibles | ReemplazoServiceTest «CP-30: …» (activo y sin choque; no disponible al solicitar, al aprobar y otra persona no disponible: 4 pruebas), ClientesRestTest, DisponibilidadServiceTest y DisponibilidadControllerTest «CP-30: …», reemplazos.test.ts «CP-30: …» (2) | QA, 08-12-2026: `GET /api/v1/empleados/disponibilidad/no-disponibles` devuelve a Matías González (3003) el 04-12 y el 11-12 y a Camila Contreras (3004) el 26-12, según sus restricciones, sin tipo ni motivo | — | **Aprobado** |
 | CP-31 | Hora de cierre anterior a la apertura | SucursalServiceTest, SucursalControllerTest y validaciones.test.ts «CP-31…» | — | — | **Aprobado** |
 | CP-32 | Día especial solo de su sucursal | FeriadoServiceTest y PropuestaServiceTest «CP-32…» | — | — | **Aprobado** |
 | CP-33 | Reemplazo entre sucursales con doble aprobación (nuevo) | ReemplazoTest y ReemplazoServiceTest «CP-33: …» (5 pruebas); reemplazos.test.ts (3) | — | Recorrido en QA con dos coordinadores | **Aprobado** |
