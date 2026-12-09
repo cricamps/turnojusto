@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.Objects;
@@ -19,7 +20,10 @@ import java.util.Objects;
 public class PropuestaDetalle {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // O-8 (S8): identificadores desde una secuencia que reserva 50 por viaje, para que Hibernate
+    // inserte por lotes; con IDENTITY cada fila era un viaje AWS → Oracle Cloud (D-16)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seq-propuesta-detalle")
+    @SequenceGenerator(name = "seq-propuesta-detalle", sequenceName = "SEQ_PROPUESTA_DETALLE", allocationSize = 50)
     @Column(name = "DETALLE_ID")
     private Long id;
 

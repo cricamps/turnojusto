@@ -112,8 +112,11 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.principal.id
   name        = "$default"
   auto_deploy = true
+  # O-7 / D-14 (S8): con 25 solicitudes/s por ruta, la prueba de 50 usuarios (CP-12) recibió 429 en la ruta de
+  # calendarios, que concentra Mis turnos y el calendario (90 % del tráfico). Se deja holgura de 4 veces la carga
+  # esperada; el límite sigue protegiendo los créditos del Learner Lab ante un cliente descontrolado.
   default_route_settings {
-    throttling_burst_limit = 50
-    throttling_rate_limit  = 25
+    throttling_burst_limit = 200
+    throttling_rate_limit  = 100
   }
 }

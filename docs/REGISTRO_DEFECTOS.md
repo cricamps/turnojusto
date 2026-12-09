@@ -43,20 +43,21 @@ despliegue); *Alta* o *Media con impacto Alto* → P2 (dentro del sprint); el re
 | D-11 | Se aceptaba como reemplazante a una persona que registró «no puede», vacaciones, licencia o permiso ese día; el turno podía quedar sin cubrir | Ejecución de CP-30 (S8) | Alta | Medio | P2 | ms-empleados entrega quiénes no pueden en la fecha; ms-turnos responde 422 «Reemplazante no disponible» al solicitar y al aprobar; el diálogo no ofrece a esas personas | v0.5.0 | ReemplazoServiceTest «CP-30…» (3), ClientesRestTest, DisponibilidadServiceTest y DisponibilidadControllerTest «CP-30…», reemplazos.test.ts «CP-30…» (2) | Cerrado |
 | D-12 | La SPA no tenía una política de seguridad de contenido completa (ZAP 10038 y 10055: solo `frame-ancestors`) | OWASP ZAP, Regresión QA (S7, advertencia pendiente) | Media | Alto | P2 | `Content-Security-Policy` con `default-src 'self'`, scripts solo propios y destinos de conexión limitados a la API y Entra ID | v0.5.0 | ZAP en la Regresión QA y recorrido de inicio de sesión en QA | Corregido (falta verificar en QA) |
 | D-13 | En QA, `ms-reportes` respondía 503 y la pantalla Reportes mostraba «El servicio no está disponible en este momento» (los otros 4 microservicios respondían 200) | Recorrido manual de las 9 pantallas en QA como Administrador, 08-12-2026 22:45 (`docs/evidencias/s8/D-13_reportes_503_QA.jpg`) | Alta | Medio | P2 | **Causa** (eventos del servicio ECS): desde las 16:25 la tarea de `ms-reportes` se reinició y no pudo arrancar: `ResourceInitializationError … ecr:GetAuthorizationToken … explicit deny in a service control policy`. AWS Academy niega ese permiso a `LabRole` cuando la sesión del Learner Lab está detenida, así que ninguna tarea nueva puede descargar su imagen; ECS reintentó cada 14 minutos. **Corrección:** con la sesión activa, *Pausar o reanudar QA* fuerza un despliegue nuevo de los servicios sin contenedores sanos y muestra cuántos quedaron sanos; procedimiento de revisión: iniciar el Learner Lab antes de encender QA (riesgo R18) | v0.5.0 | 23:52: los 5 microservicios responden 200; *Rendimiento QA* verifica la salud de los 5 antes de medir | Cerrado |
+| D-14 | Con 50 usuarios autenticados (CP-12), el API Gateway respondió 429 *Too Many Requests* al 47 % de las solicitudes (2.219 respuestas 429 y 3.238 rechazadas sin cabeceras CORS) | Línea base de CP-12 en QA, 09-12-2026 00:06 a 00:16, carga autenticada desde el navegador | Alta | Alto | P1 | El *stage* `$default` limitaba cada ruta a 25 solicitudes/s (ráfaga 50); la ruta de calendarios concentra el 90 % del tráfico de la prueba. Se sube a 100/s (ráfaga 200) en `infra/aws/api.tf` (O-7) | v0.5.0 | Repetir CP-12 con 50 usuarios: 0 respuestas 429 | Corregido (falta verificar en QA) |
 
 ## Resumen
 
 | Gravedad | Cantidad | Cerrados (verificados) |
 |---|---|---|
 | Crítica | 0 | 0 |
-| Alta | 4 (D-04, D-10, D-11, D-13) | 4 |
+| Alta | 5 (D-04, D-10, D-11, D-13, D-14) | 4 |
 | Media | 5 (D-03, D-06, D-07, D-08, D-12) | 4 |
 | Baja | 4 (D-01, D-02, D-05, D-09) | 4 |
-| **Total** | **13** | **12** |
+| **Total** | **14** | **12** |
 
 ## Cómo se registra un defecto nuevo
 
-1. Se anota aquí con el siguiente identificador (`D-14`…), dónde se detectó y su clasificación según las escalas.
+1. Se anota aquí con el siguiente identificador (`D-15`…), dónde se detectó y su clasificación según las escalas.
 2. La corrección se hace en una rama o commit que menciona el identificador.
 3. Antes de cerrarlo se agrega o ajusta una prueba automatizada que falle sin la corrección (regresión) y se
    ejecuta la suite completa en el CI; si la falla se vio en QA, se repite el paso en QA después del despliegue.
