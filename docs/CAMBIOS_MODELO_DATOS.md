@@ -89,4 +89,10 @@ Migraciones nuevas para configuración de turnos (F5), feriados (F6), disponibil
 | | ASG | `PROPUESTA_DETALLE.EMPLEADO_ORIGINAL_ID` | Recordar a quién propuso el algoritmo cuando el coordinador cambia a una persona; ms-turnos lo deja en el historial (CP-07). |
 | | ASG | Tabla nueva `PROPUESTA_EXCEPCION` (tipos `COBERTURA_INCOMPLETA` y `SOBRE_CUOTA`, con su causa) | En v1 una excepción solo podía marcarse en una fila de detalle, pero un cupo vacío no tiene fila. El plan exige registrar cada excepción con su causa. |
 
+### Semana 8 (Sprint 4)
+
+| Migración | Esquema | Cambio | Motivo |
+|---|---|---|---|
+| `asg/V3__secuencias_insercion_por_lotes.sql` | ASG | Secuencias `SEQ_PROPUESTA`, `SEQ_PROPUESTA_CUOTA`, `SEQ_PROPUESTA_DETALLE` y `SEQ_PROPUESTA_EXCEPCION` con incremento 50, partiendo sobre el máximo actual + 100, y `SELECT` para `ASG_APP`. Las columnas siguen siendo `IDENTITY BY DEFAULT ON NULL` | Optimización O-8 (defecto D-16): Hibernate reserva 50 identificadores por viaje y guarda la propuesta en lotes de 50 filas en vez de una por una. Aplicada el 09-12-2026 como ADMIN desde Database Actions (`docs/evidencias/s8/O-8_secuencias_ASG_V3.jpg`). |
+
 El script consolidado con todas las migraciones, en orden, está en `db/TurnoJusto_script_completo_v3.sql`.
