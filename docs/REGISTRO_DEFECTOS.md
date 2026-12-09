@@ -42,17 +42,17 @@ despliegue); *Alta* o *Media con impacto Alto* → P2 (dentro del sprint); el re
 | D-10 | Solo el Administrador registraba y editaba fichas; el plan (CP-20 a CP-24) asigna esa tarea al Coordinador | Revisión de trazabilidad (S7) | Alta | Medio | P2 | El Coordinador registra y edita fichas de su sucursal con rol Empleado | v0.4.3 | EmpleadoServiceTest y EmpleadoControllerTest «CP-20…», «CP-24…», «CP-34…» | Cerrado |
 | D-11 | Se aceptaba como reemplazante a una persona que registró «no puede», vacaciones, licencia o permiso ese día; el turno podía quedar sin cubrir | Ejecución de CP-30 (S8) | Alta | Medio | P2 | ms-empleados entrega quiénes no pueden en la fecha; ms-turnos responde 422 «Reemplazante no disponible» al solicitar y al aprobar; el diálogo no ofrece a esas personas | v0.5.0 | ReemplazoServiceTest «CP-30…» (3), ClientesRestTest, DisponibilidadServiceTest y DisponibilidadControllerTest «CP-30…», reemplazos.test.ts «CP-30…» (2) | Cerrado |
 | D-12 | La SPA no tenía una política de seguridad de contenido completa (ZAP 10038 y 10055: solo `frame-ancestors`) | OWASP ZAP, Regresión QA (S7, advertencia pendiente) | Media | Alto | P2 | `Content-Security-Policy` con `default-src 'self'`, scripts solo propios y destinos de conexión limitados a la API y Entra ID | v0.5.0 | ZAP en la Regresión QA y recorrido de inicio de sesión en QA | Corregido (falta verificar en QA) |
-| D-13 | En QA, `ms-reportes` responde 503 en `/reportes/actuator/health` y la pantalla Reportes muestra «El servicio no está disponible en este momento» (los otros 4 microservicios responden 200) | Recorrido manual de las 9 pantallas en QA como Administrador, 08-12-2026 22:45 (`docs/evidencias/s8/D-13_reportes_503_QA.jpg`) | Alta | Medio | P2 | En análisis: el ALB no tiene una tarea sana del servicio. Se revisan los eventos del servicio ECS y el registro de la tarea en CloudWatch al recuperar el acceso al Learner Lab | — | Salud de los 5 microservicios antes de cada medición (workflow *Rendimiento QA*) y Regresión QA | Abierto |
+| D-13 | En QA, `ms-reportes` respondía 503 y la pantalla Reportes mostraba «El servicio no está disponible en este momento» (los otros 4 microservicios respondían 200) | Recorrido manual de las 9 pantallas en QA como Administrador, 08-12-2026 22:45 (`docs/evidencias/s8/D-13_reportes_503_QA.jpg`) | Alta | Medio | P2 | **Causa** (eventos del servicio ECS): desde las 16:25 la tarea de `ms-reportes` se reinició y no pudo arrancar: `ResourceInitializationError … ecr:GetAuthorizationToken … explicit deny in a service control policy`. AWS Academy niega ese permiso a `LabRole` cuando la sesión del Learner Lab está detenida, así que ninguna tarea nueva puede descargar su imagen; ECS reintentó cada 14 minutos. **Corrección:** con la sesión activa, *Pausar o reanudar QA* fuerza un despliegue nuevo de los servicios sin contenedores sanos y muestra cuántos quedaron sanos; procedimiento de revisión: iniciar el Learner Lab antes de encender QA (riesgo R18) | v0.5.0 | 23:52: los 5 microservicios responden 200; *Rendimiento QA* verifica la salud de los 5 antes de medir | Cerrado |
 
 ## Resumen
 
 | Gravedad | Cantidad | Cerrados (verificados) |
 |---|---|---|
 | Crítica | 0 | 0 |
-| Alta | 4 (D-04, D-10, D-11, D-13) | 3 |
+| Alta | 4 (D-04, D-10, D-11, D-13) | 4 |
 | Media | 5 (D-03, D-06, D-07, D-08, D-12) | 4 |
 | Baja | 4 (D-01, D-02, D-05, D-09) | 4 |
-| **Total** | **13** | **11** |
+| **Total** | **13** | **12** |
 
 ## Cómo se registra un defecto nuevo
 

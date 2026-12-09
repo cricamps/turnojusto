@@ -3,6 +3,27 @@
 Cada sprint se integra en `main`, pasa el CI y queda etiquetado. Las etiquetas son los respaldos del código de cada
 avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa semana.
 
+## v0.5.0 · Sprint 4 · semana 8: pruebas, ajustes y optimización (09-12-2026)
+
+**Correcciones**
+- D-11 / CP-30: no se acepta como reemplazante a quien registró «no puede», vacaciones, licencia o permiso ese
+  día (422 «Reemplazante no disponible» al solicitar y al aprobar); el diálogo ya no ofrece a esas personas.
+  Nuevo `GET /api/v1/empleados/disponibilidad/no-disponibles?fecha=` (solo identificadores).
+- D-12: política de seguridad de contenido completa en la SPA (ZAP 10038 y 10055).
+- D-13: *Pausar o reanudar QA* recupera los servicios que no pudieron descargar su imagen fuera de la sesión
+  del Learner Lab y muestra cuántos contenedores quedaron sanos.
+
+**Optimización** (medida antes y después con el workflow *Rendimiento QA*; detalle en `docs/RENDIMIENTO_S8.md`)
+- O-1 SPA: código dividido por pantalla y bibliotecas en archivos propios.
+- O-2 API: respuestas JSON comprimidas con gzip.
+- O-3 Oracle entre nubes: pool fijo y precalentado, keepalive, 200 filas por viaje, sin revalidar conexiones recientes.
+- O-4 y O-5 ms-turnos: caché de la configuración de turnos por equipo y calendario en una sola consulta.
+
+**Pruebas**
+- CP-12: plan JMeter (`pruebas/jmeter`), workflow *Rendimiento QA* con métricas de CloudWatch, carga autenticada
+  desde el navegador (`pruebas/carga`) y RendimientoAsignadorTest (50 personas en 26 ms).
+- Registro de defectos con gravedad, impacto y prioridad: `docs/REGISTRO_DEFECTOS.md`.
+
 ## v0.4.3 · registro de fichas por el Coordinador (04-12-2026)
 - El Coordinador registra y edita las fichas de su sucursal, solo con rol Empleado, como establece el plan de pruebas
   (CP-20 a CP-24). Traslados, desactivaciones y cambios de rol siguen en manos del Administrador (CP-34).
