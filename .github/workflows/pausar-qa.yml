@@ -44,6 +44,23 @@ jobs:
             aws ecs update-service --cluster "$CLUSTER" --service "$s" --desired-count "$N" --query 'service.[serviceName,desiredCount]' --output text
           done
           if [ "$N" = "1" ]; then
+            # D-13 (S8): fuera de una sesión del Learner Lab, AWS Academy niega ecr:GetAuthorizationToken a LabRole
+            # y una tarea que se reinicia (Fargate Spot, falla de salud) no puede descargar su imagen. Con la sesión
+            # activa, se fuerza un despliegue nuevo de los servicios sin contenedores sanos para que se recuperen.
+            for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
+              CORRIENDO=$(aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].runningCount' --output text)
+              if [ "$CORRIENDO" = "0" ]; then
+                if aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].events[:5].message' --output text | grep -q GetAuthorizationToken; then
+                  echo "::warning::$s no pudo descargar su imagen (ECR negado fuera de la sesión del Learner Lab). Se fuerza un despliegue nuevo."
+                fi
+                aws ecs update-service --cluster "$CLUSTER" --service "$s" --force-new-deployment --query 'service.serviceName' --output text
+              fi
+            done
             aws ecs wait services-stable --cluster "$CLUSTER" --services ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes || true
+            echo "| Microservicio | Contenedores sanos |" >> "$GITHUB_STEP_SUMMARY"
+            echo "|---|---:|" >> "$GITHUB_STEP_SUMMARY"
+            for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
+              echo "| $s | $(aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].runningCount' --output text) |" >> "$GITHUB_STEP_SUMMARY"
+            done
           fi
           echo "## QA ${{ inputs.accion }}: ${N} contenedor(es) por microservicio" >> "$GITHUB_STEP_SUMMARY"

@@ -46,6 +46,12 @@
           <resultsFileFormat>csv</resultsFileFormat>
           <ignoreResultFailures>true</ignoreResultFailures>
           <jMeterProcessJVMSettings><xms>512</xms><xmx>1536</xmx></jMeterProcessJVMSettings>
+          <!-- Hallazgo de la línea base (09-12-2026): el hosting de la SPA cierra las conexiones inactivas en 2 a 3 s
+               y JMeter solo revalida las que llevan más de 4,9 s, así que reutilizaba conexiones ya cerradas
+               (NoHttpResponseException en 14 a 98 ms). Un navegador reintenta en ese caso; JMeter revalida desde 0,5 s. -->
+          <propertiesJMeter>
+            <httpclient4.validate_after_inactivity>500</httpclient4.validate_after_inactivity>
+          </propertiesJMeter>
           <propertiesUser>
             <api>${api}</api>
             <web>${web}</web>

@@ -76,7 +76,10 @@
           const t0 = performance.now()
           let c = 0
           try {
-            const resp = await fetch(api + r.ruta, { headers: { Authorization: 'Bearer ' + token, 'Accept-Encoding': 'gzip' } })
+            // Parámetro único y sin caché: Chrome pone en fila las solicitudes GET idénticas (bloqueo de caché) y
+            // eso medía la cola del navegador, no el servidor (hallazgo de la primera ejecución, 09-12-2026).
+            const sep = r.ruta.includes('?') ? '&' : '?'
+            const resp = await fetch(api + r.ruta + sep + '_u=' + i + '-' + Math.random().toString(36).slice(2), { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } })
             c = resp.status
             await resp.arrayBuffer()
           } catch { c = 0 }
