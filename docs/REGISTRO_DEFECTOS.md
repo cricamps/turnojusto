@@ -41,21 +41,22 @@ despliegue); *Alta* o *Media con impacto Alto* → P2 (dentro del sprint); el re
 | D-09 | Rechazar un reemplazo sin motivo respondía 422 y el plan (CP-29) espera 400 | Revisión de trazabilidad (S7) | Baja | Bajo | P3 | El motivo se valida al recibir la solicitud (`RechazoRequest`) | v0.4.2 | ReemplazoControllerTest «CP-29…» | Cerrado |
 | D-10 | Solo el Administrador registraba y editaba fichas; el plan (CP-20 a CP-24) asigna esa tarea al Coordinador | Revisión de trazabilidad (S7) | Alta | Medio | P2 | El Coordinador registra y edita fichas de su sucursal con rol Empleado | v0.4.3 | EmpleadoServiceTest y EmpleadoControllerTest «CP-20…», «CP-24…», «CP-34…» | Cerrado |
 | D-11 | Se aceptaba como reemplazante a una persona que registró «no puede», vacaciones, licencia o permiso ese día; el turno podía quedar sin cubrir | Ejecución de CP-30 (S8) | Alta | Medio | P2 | ms-empleados entrega quiénes no pueden en la fecha; ms-turnos responde 422 «Reemplazante no disponible» al solicitar y al aprobar; el diálogo no ofrece a esas personas | v0.5.0 | ReemplazoServiceTest «CP-30…» (3), ClientesRestTest, DisponibilidadServiceTest y DisponibilidadControllerTest «CP-30…», reemplazos.test.ts «CP-30…» (2) | Cerrado |
-| D-12 | La SPA no tenía una política de seguridad de contenido completa (ZAP 10038 y 10055: solo `frame-ancestors`) | OWASP ZAP, Regresión QA (S7, advertencia pendiente) | Media | Alto | P2 | `Content-Security-Policy` con `default-src 'self'`, scripts solo propios y destinos de conexión limitados a la API y Entra ID | v0.5.0 | ZAP en la Regresión QA y recorrido de inicio de sesión en QA | Cerrado |
+| D-12 | La SPA no tenía una política de seguridad de contenido completa (ZAP 10038 y 10055: solo `frame-ancestors`) | OWASP ZAP, Regresión QA (S7, advertencia pendiente) | Media | Alto | P2 | `Content-Security-Policy` con `default-src 'self'`, scripts solo propios y destinos de conexión limitados a la API y Entra ID | v0.5.0 | ZAP en la Regresión QA y recorrido de inicio de sesión en QA | Corregido (falta verificar en QA) |
+| D-13 | En QA, `ms-reportes` responde 503 en `/reportes/actuator/health` y la pantalla Reportes muestra «El servicio no está disponible en este momento» (los otros 4 microservicios responden 200) | Recorrido manual de las 9 pantallas en QA como Administrador, 08-12-2026 22:45 (`docs/evidencias/s8/D-13_reportes_503_QA.jpg`) | Alta | Medio | P2 | En análisis: el ALB no tiene una tarea sana del servicio. Se revisan los eventos del servicio ECS y el registro de la tarea en CloudWatch al recuperar el acceso al Learner Lab | — | Salud de los 5 microservicios antes de cada medición (workflow *Rendimiento QA*) y Regresión QA | Abierto |
 
 ## Resumen
 
-| Gravedad | Cantidad | Cerrados |
+| Gravedad | Cantidad | Cerrados (verificados) |
 |---|---|---|
 | Crítica | 0 | 0 |
-| Alta | 3 (D-04, D-10, D-11) | 3 |
-| Media | 5 (D-03, D-06, D-07, D-08, D-12) | 5 |
+| Alta | 4 (D-04, D-10, D-11, D-13) | 3 |
+| Media | 5 (D-03, D-06, D-07, D-08, D-12) | 4 |
 | Baja | 4 (D-01, D-02, D-05, D-09) | 4 |
-| **Total** | **12** | **12** |
+| **Total** | **13** | **11** |
 
 ## Cómo se registra un defecto nuevo
 
-1. Se anota aquí con el siguiente identificador (`D-13`…), dónde se detectó y su clasificación según las escalas.
+1. Se anota aquí con el siguiente identificador (`D-14`…), dónde se detectó y su clasificación según las escalas.
 2. La corrección se hace en una rama o commit que menciona el identificador.
 3. Antes de cerrarlo se agrega o ajusta una prueba automatizada que falle sin la corrección (regresión) y se
    ejecuta la suite completa en el CI; si la falla se vio en QA, se repite el paso en QA después del despliegue.
