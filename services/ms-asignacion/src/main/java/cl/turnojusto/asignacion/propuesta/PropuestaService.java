@@ -49,17 +49,20 @@ public class PropuestaService {
     private final FuentesAsignacion fuentes;
     private final AsignadorEquitativo asignador;
     private final Clock reloj;
+    private final CacheVigentes cache;
 
     public PropuestaService(PropuestaRepository propuestas, FuentesAsignacion fuentes, Optional<Clock> reloj) {
         this.propuestas = propuestas;
         this.fuentes = fuentes;
         this.asignador = new AsignadorEquitativo();
         this.reloj = reloj.orElse(Clock.systemDefaultZone());
+        this.cache = new CacheVigentes(this.reloj);
     }
 
     @Transactional
     public PropuestaResponse generar(ContextoUsuario ctx, Long equipoId, int anio, int mes) {
         long inicio = System.nanoTime();
+        cache.invalidar();
         YearMonth periodo = YearMonth.of(anio, mes);
         if (periodo.isBefore(YearMonth.now(reloj))) {
             throw new ReglaNegocioException("No se generan propuestas de meses que ya pasaron");
@@ -134,11 +137,14 @@ public class PropuestaService {
     /** Propuesta más reciente del equipo y mes que no fue descartada, si existe. */
     @Transactional(readOnly = true)
     public Optional<PropuestaResponse> vigente(ContextoUsuario ctx, Long equipoId, int anio, int mes) {
-        return propuestas.findByEmpresaIdAndEquipoIdAndAnioAndMesAndEstadoIn(ctx.empresaId(), equipoId, anio, mes,
-                        List.of(Propuesta.GENERADA, Propuesta.AJUSTADA, Propuesta.PUBLICADA)).stream()
-                .filter(p -> visible(ctx, p))
-                .max(java.util.Comparator.comparing(Propuesta::getGeneradaEn))
-                .map(PropuestaResponse::de);
+        // O-9 (S8): la propuesta del mes se arma con cuatro consultas entre nubes; se guarda en caché (D-17)
+        return cache.candidatas(ctx.empresaId(), equipoId, anio, mes, () -> propuestas
+                        .findByEmpresaIdAndEquipoIdAndAnioAndMesAndEstadoIn(ctx.empresaId(), equipoId, anio, mes,
+                                List.of(Propuesta.GENERADA, Propuesta.AJUSTADA, Propuesta.PUBLICADA))
+                        .stream().map(PropuestaResponse::de).toList())
+                .stream()
+                .filter(p -> ctx.esAdministrador() || Objects.equals(p.sucursalId(), ctx.sucursalId()))
+                .max(java.util.Comparator.comparing(PropuestaResponse::generadaEn));
     }
 
     /**
@@ -150,6 +156,7 @@ public class PropuestaService {
     public PropuestaResponse editar(ContextoUsuario ctx, Long id, Long detalleId, Long nuevoEmpleadoId) {
         Propuesta p = cargar(ctx, id);
         p.exigirEditable();
+        cache.invalidar();
         PropuestaDetalle detalle = p.getDetalles().stream().filter(d -> d.getId().equals(detalleId)).findFirst()
                 .orElseThrow(() -> new RecursoNoEncontradoException("El turno no pertenece a la propuesta"));
         if (detalle.getEmpleadoId().equals(nuevoEmpleadoId)) {
@@ -186,6 +193,7 @@ public class PropuestaService {
     public PropuestaResponse publicar(ContextoUsuario ctx, Long id) {
         Propuesta p = cargar(ctx, id);
         p.exigirEditable();
+        cache.invalidar();
         if (p.getDetalles().isEmpty()) {
             throw new ReglaNegocioException("La propuesta no tiene turnos asignados");
         }
@@ -203,6 +211,7 @@ public class PropuestaService {
     @Transactional
     public PropuestaResponse descartar(ContextoUsuario ctx, Long id) {
         Propuesta p = cargar(ctx, id);
+        cache.invalidar();
         p.descartar();
         return PropuestaResponse.de(propuestas.saveAndFlush(p));
     }

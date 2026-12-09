@@ -1,6 +1,6 @@
 # Registro de defectos de TurnoJusto
 
-Actualizado al 08-12-2026 (Sprint 4, semana 8). Reúne los defectos encontrados en todo el proceso de pruebas
+Actualizado al 09-12-2026 (Sprint 4, semana 8). Reúne los defectos encontrados en todo el proceso de pruebas
 (Sprints 3 y 4), con su clasificación de **gravedad** e **impacto**, la corrección aplicada, la versión que la
 incluye y la prueba de regresión que comprueba que el defecto no vuelve a aparecer.
 
@@ -43,21 +43,24 @@ despliegue); *Alta* o *Media con impacto Alto* → P2 (dentro del sprint); el re
 | D-11 | Se aceptaba como reemplazante a una persona que registró «no puede», vacaciones, licencia o permiso ese día; el turno podía quedar sin cubrir | Ejecución de CP-30 (S8) | Alta | Medio | P2 | ms-empleados entrega quiénes no pueden en la fecha; ms-turnos responde 422 «Reemplazante no disponible» al solicitar y al aprobar; el diálogo no ofrece a esas personas | v0.5.0 | ReemplazoServiceTest «CP-30…» (3), ClientesRestTest, DisponibilidadServiceTest y DisponibilidadControllerTest «CP-30…», reemplazos.test.ts «CP-30…» (2) | Cerrado |
 | D-12 | La SPA no tenía una política de seguridad de contenido completa (ZAP 10038 y 10055: solo `frame-ancestors`) | OWASP ZAP, Regresión QA (S7, advertencia pendiente) | Media | Alto | P2 | `Content-Security-Policy` con `default-src 'self'`, scripts solo propios y destinos de conexión limitados a la API y Entra ID | v0.5.0 | ZAP en la Regresión QA y recorrido de inicio de sesión en QA | Corregido (falta verificar en QA) |
 | D-13 | En QA, `ms-reportes` respondía 503 y la pantalla Reportes mostraba «El servicio no está disponible en este momento» (los otros 4 microservicios respondían 200) | Recorrido manual de las 9 pantallas en QA como Administrador, 08-12-2026 22:45 (`docs/evidencias/s8/D-13_reportes_503_QA.jpg`) | Alta | Medio | P2 | **Causa** (eventos del servicio ECS): desde las 16:25 la tarea de `ms-reportes` se reinició y no pudo arrancar: `ResourceInitializationError … ecr:GetAuthorizationToken … explicit deny in a service control policy`. AWS Academy niega ese permiso a `LabRole` cuando la sesión del Learner Lab está detenida, así que ninguna tarea nueva puede descargar su imagen; ECS reintentó cada 14 minutos. **Corrección:** con la sesión activa, *Pausar o reanudar QA* fuerza un despliegue nuevo de los servicios sin contenedores sanos y muestra cuántos quedaron sanos; procedimiento de revisión: iniciar el Learner Lab antes de encender QA (riesgo R18) | v0.5.0 | 23:52: los 5 microservicios responden 200; *Rendimiento QA* verifica la salud de los 5 antes de medir | Cerrado |
-| D-14 | Con 50 usuarios autenticados (CP-12), el API Gateway respondió 429 *Too Many Requests* al 47 % de las solicitudes (2.219 respuestas 429 y 3.238 rechazadas sin cabeceras CORS) | Línea base de CP-12 en QA, 09-12-2026 00:06 a 00:16, carga autenticada desde el navegador | Alta | Alto | P1 | El *stage* `$default` limitaba cada ruta a 25 solicitudes/s (ráfaga 50); la ruta de calendarios concentra el 90 % del tráfico de la prueba. Se sube a 100/s (ráfaga 200) en `infra/aws/api.tf` (O-7) | v0.5.0 | Repetir CP-12 con 50 usuarios: 0 respuestas 429 | Corregido (falta verificar en QA) |
+| D-14 | Con 50 usuarios autenticados (CP-12), el API Gateway respondió 429 *Too Many Requests* al 47 % de las solicitudes (2.219 respuestas 429 y 3.238 rechazadas sin cabeceras CORS) | Línea base de CP-12 en QA, 09-12-2026 00:06 a 00:16, carga autenticada desde el navegador | Alta | Alto | P1 | El *stage* `$default` limitaba cada ruta a 25 solicitudes/s (ráfaga 50); la ruta de calendarios concentra el 90 % del tráfico de la prueba. Se sube a 100/s (ráfaga 200) en `infra/aws/api.tf` (O-7) | v0.5.0 | CP-12 repetido el 09-12-2026 21:45 a 21:55 UTC con 50 usuarios: 11.402 solicitudes, todas 200 (0 respuestas 429, antes 2.219); límite verificado en la consola (`docs/evidencias/s8/O-7_limite_API_Gateway.jpg`) | Cerrado |
+| D-15 | En la prueba JMeter de 50 hilos, el 8,2 % de las descargas del script principal de la SPA terminó en `NoHttpResponseException` (253 de 3.089); el resto de las solicitudes no tuvo errores | *Rendimiento QA* #3, 09-12-2026 03:46 a 03:57 UTC | Baja | Bajo | P3 | **Causa:** el hosting cPanel cierra las conexiones *keep-alive* inactivas sin avisar y el cliente HTTP reutiliza una ya cerrada. Validar la conexión antes de reutilizarla (`httpclient4.validate_after_inactivity=500`) no lo eliminó, y los navegadores reintentan solos, por lo que el usuario no lo ve. **Mitigación planificada:** servir la SPA desde una CDN (CloudFront o Azure Front Door) en el EFT | — | Repetir *Rendimiento QA* con la SPA en la CDN: 0 errores | Abierto (aceptado para la semana 8) |
+| D-16 | Generar la propuesta de un mes tardaba 8,6 a 9,4 s para un equipo de 5 personas; con 50 personas (CP-12) superaría el máximo de 10 s | Medición de la generación en QA (equipo 2001, febrero 2027, 3 corridas), 09-12-2026 01:20 | Alta | Medio | P2 | **Causa:** el cálculo tomaba ~2,1 s y el resto era guardar fila por fila: con `IDENTITY`, Hibernate inserta de a una para conocer cada identificador y cada fila es un viaje AWS (Virginia) → Oracle Cloud (Santiago). **Corrección (O-8):** secuencias `ASG.SEQ_PROPUESTA*` de 50 en 50 (`db/asg/V3`, aplicada el 09-12-2026, `docs/evidencias/s8/O-8_secuencias_ASG_V3.jpg`) e inserción por lotes de 50 (`hibernate.jdbc.batch_size`) | v0.5.0 | `PersistenciaPorLotesTest`: 301 filas con 12 sentencias (antes 301). En QA (09-12-2026, mismo equipo y mes): 3,1 a 3,3 s de punta a punta en 5 corridas (antes 8,6 a 9,4 s) | Cerrado |
+| D-17 | Con 50 usuarios sin errores, «Propuesta del mes» quedó como la consulta más lenta (mediana 853 ms, p95 1.002 ms) y llevó el p95 total a 855 ms, sobre el criterio de CP-12 (800 ms) | CP-12 repetido en QA con O-7 y O-8, 09-12-2026 21:45 a 21:55 UTC | Media | Medio | P3 | **Causa:** armar la respuesta cuesta cuatro viajes AWS → Oracle Cloud (propuesta, cuotas, turnos asignados y excepciones). **Corrección (O-9):** caché en memoria de la propuesta vigente por empresa, equipo y mes (5 min), descartada en cada escritura; solo ms-asignacion escribe propuestas y corre en un contenedor | v0.5.0 | `CacheVigentesTest` y `PropuestaServiceTest` (una lectura a Oracle, invalidación al generar, sin fuga entre sucursales); repetir CP-12 en QA | Corregido (falta verificar en QA) |
 
 ## Resumen
 
 | Gravedad | Cantidad | Cerrados (verificados) |
 |---|---|---|
 | Crítica | 0 | 0 |
-| Alta | 5 (D-04, D-10, D-11, D-13, D-14) | 4 |
-| Media | 5 (D-03, D-06, D-07, D-08, D-12) | 4 |
-| Baja | 4 (D-01, D-02, D-05, D-09) | 4 |
-| **Total** | **14** | **12** |
+| Alta | 6 (D-04, D-10, D-11, D-13, D-14, D-16) | 6 |
+| Media | 6 (D-03, D-06, D-07, D-08, D-12, D-17) | 4 |
+| Baja | 5 (D-01, D-02, D-05, D-09, D-15) | 4 |
+| **Total** | **17** | **14** |
 
 ## Cómo se registra un defecto nuevo
 
-1. Se anota aquí con el siguiente identificador (`D-15`…), dónde se detectó y su clasificación según las escalas.
+1. Se anota aquí con el siguiente identificador (`D-18`…), dónde se detectó y su clasificación según las escalas.
 2. La corrección se hace en una rama o commit que menciona el identificador.
 3. Antes de cerrarlo se agrega o ajusta una prueba automatizada que falle sin la corrección (regresión) y se
    ejecuta la suite completa en el CI; si la falla se vio en QA, se repite el paso en QA después del despliegue.
