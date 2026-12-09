@@ -1,20 +1,24 @@
-# Documentos de la Experiencia 1 actualizados (versión 5 · semana 7)
+# Documentos de la Experiencia 1 actualizados (versión 6 · semana 8)
 
-Estos son los documentos entregados en las semanas 1 a 3, actualizados con lo que aprendimos al construir y desplegar los Sprints 1 a 3. Cada documento mantiene su contenido original y agrega al final una sección con los cambios y su motivo. Las versiones anteriores quedan en el historial de Git.
+Estos son los documentos entregados en las semanas 1 a 3, actualizados con lo que aprendimos al construir, desplegar,
+probar y optimizar los Sprints 1 a 4. Cada documento mantiene su contenido original y agrega al final una sección por
+semana con los cambios y su motivo. Las versiones anteriores quedan en el historial de Git.
 
-| Documento | Qué se actualizó en la versión 5 |
+| Documento | Qué se actualizó en la versión 6 |
 |---|---|
-| [Propuesta y plan de trabajo](TSY2201_EXP1_Propuesta_y_plan_de_trabajo_TurnoJusto_v5.docx) | Nueva **Parte V**: cambios de la semana 7 (avisos por correo con Service Bus y Azure Functions, eventos con sus destinatarios, liberación de turnos, ambiente QA pausado fuera de las revisiones, Service Bus Standard) y seguimiento de las actividades 18 y 23 a 33 del plan de trabajo. |
-| [Plan de pruebas](TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx) | Casos nuevos **CP-33** (doble aprobación entre sucursales) y **CP-34** (permisos por rol). Nueva sección **Estado de ejecución y trazabilidad al Sprint 3**: para cada caso, la prueba automatizada que lo cubre, la evidencia en QA, qué falta y su estado (Aprobado, Parcial o Pendiente), y los ajustes al plan, entre ellos la corrección de identificadores pedida en la retroalimentación de la semana 6. |
-| [Plan de gestión de riesgos](TSY2201_EXP1_Plan_de_gestion_de_riesgos_TurnoJusto_v5.docx) | Seguimiento al Sprint 3 y riesgos nuevos R18 (vencimiento del Learner Lab), R19 y R20. |
-| [Plan de gestión de calidad](TSY2201_EXP1_Plan_de_gestion_de_calidad_TurnoJusto_v5.docx) | Mediciones del Sprint 3: pruebas y cobertura por componente e indicadores de calidad. |
-| [Plan de comunicaciones](TSY2201_EXP1_Plan_de_comunicaciones_TurnoJusto_v5.docx) | Matriz de avisos automáticos por correo y ajustes de la semana 7. |
+| [Propuesta y plan de trabajo](TSY2201_EXP1_Propuesta_y_plan_de_trabajo_TurnoJusto_v6.docx) | Nueva **Parte VI**: cambios de la semana 8 respecto de la propuesta (límites del API Gateway, secuencias e inserción por lotes en ASG, cachés de lectura, SPA dividida con CSP completa, recuperación de QA) y seguimiento de las actividades 26 a 31 del plan de trabajo. |
+| [Plan de pruebas](TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v6.docx) | Nueva sección **Estado de ejecución y trazabilidad al Sprint 4**: los 34 casos con su evidencia y estado (21 Aprobados, 13 Parciales, 0 Pendientes), resultados de las pruebas de rendimiento de CP-12 antes y después de optimizar, y ajustes al plan (carga con sesión desde el navegador, registro de defectos). |
+| [Plan de gestión de riesgos](TSY2201_EXP1_Plan_de_gestion_de_riesgos_TurnoJusto_v6.docx) | Seguimiento al Sprint 4: R05 (latencia entre nubes) y R18 (Learner Lab) ocurrieron y se mitigaron; riesgos nuevos R21 (límites por defecto de servicios administrados) y R22 (hosting de la SPA). |
+| [Plan de gestión de calidad](TSY2201_EXP1_Plan_de_gestion_de_calidad_TurnoJusto_v6.docx) | Mediciones del Sprint 4: pruebas y cobertura por componente e indicadores de calidad, incluidos tiempo de respuesta, errores, consumo de recursos y defectos cerrados. |
+| [Plan de comunicaciones](TSY2201_EXP1_Plan_de_comunicaciones_TurnoJusto_v6.docx) | Ajustes de la semana 8: registro de defectos, informe de rendimiento, *pull requests* y resúmenes de despliegue como canales para comunicar la calidad. |
 
 > La tabla de contenido de cada documento se actualiza en Word con *Referencias → Actualizar tabla*.
 
 Documentos técnicos del repositorio que también se actualizaron en esta entrega:
 
-- [`docs/AVANCE_SPRINT3.md`](../AVANCE_SPRINT3.md): funcionalidades del Sprint 3, arquitectura y atención a la retroalimentación de la semana 6.
+- [`docs/AVANCE_SPRINT4.md`](../AVANCE_SPRINT4.md): pruebas, fallas, correcciones, optimización y estado de la arquitectura en la semana 8.
+- [`docs/RENDIMIENTO_S8.md`](../RENDIMIENTO_S8.md): pruebas de rendimiento y optimización (antes y después).
+- [`docs/REGISTRO_DEFECTOS.md`](../REGISTRO_DEFECTOS.md): 17 defectos con gravedad, impacto, prioridad, corrección y regresión.
 - [`docs/TRAZABILIDAD_PRUEBAS.md`](../TRAZABILIDAD_PRUEBAS.md): matriz entre los casos del plan de pruebas y su evidencia.
-- [`docs/gestion`](../gestion/README.md): informe de gestión del Sprint 3 e informe de control de calidad.
+- [`docs/gestion`](../gestion/README.md): informe de pruebas y optimización de la semana 8.
 - [`README.md`](../../README.md) y [`CHANGELOG.md`](../../CHANGELOG.md).
