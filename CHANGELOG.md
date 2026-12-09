@@ -10,6 +10,8 @@ avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa 
   día (422 «Reemplazante no disponible» al solicitar y al aprobar); el diálogo ya no ofrece a esas personas.
   Nuevo `GET /api/v1/empleados/disponibilidad/no-disponibles?fecha=` (solo identificadores).
 - D-12: política de seguridad de contenido completa en la SPA (ZAP 10038 y 10055).
+- D-14 y D-16: ver O-7 y O-8. D-15 (el cPanel corta conexiones *keep-alive* en JMeter) queda abierto con
+  mitigación propuesta para el EFT.
 - D-13: *Pausar o reanudar QA* recupera los servicios que no pudieron descargar su imagen fuera de la sesión
   del Learner Lab y muestra cuántos contenedores quedaron sanos.
 
@@ -18,6 +20,9 @@ avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa 
 - O-2 API: respuestas JSON comprimidas con gzip.
 - O-3 Oracle entre nubes: pool fijo y precalentado, keepalive, 200 filas por viaje, sin revalidar conexiones recientes.
 - O-4 y O-5 ms-turnos: caché de la configuración de turnos por equipo y calendario en una sola consulta.
+- O-7 API Gateway: 100 solicitudes/s por ruta con ráfaga de 200 (antes 25 y 50), corrige D-14 (429 con 50 usuarios).
+- O-8 ms-asignacion: la propuesta se guarda en lotes de 50 filas con secuencias de 50 (`db/asg/V3`), corrige D-16
+  (generación de 8,6–9,4 s a ~3,1 s en QA).
 
 **Pruebas**
 - CP-12: plan JMeter (`pruebas/jmeter`), workflow *Rendimiento QA* con métricas de CloudWatch, carga autenticada

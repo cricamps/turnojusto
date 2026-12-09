@@ -118,16 +118,22 @@
     const tiempos = []
     let ultima = null
     let personas = 0
+    let filas = 0
     for (let i = 0; i < veces; i++) {
       const t0 = performance.now()
       const r = await fetch(`${api}/api/v1/propuestas`, { method: 'POST', headers: h, body: JSON.stringify({ equipoId, anio, mes }) })
       const ms = performance.now() - t0
       const cuerpo = await r.json().catch(() => ({}))
       tiempos.push({ intento: i + 1, estado: r.status, ms: Math.round(ms), servidorMs: cuerpo.duracionMs ?? null, desviacionMaxima: cuerpo.desviacionMaxima ?? null })
-      if (r.ok) { ultima = cuerpo.id; personas = (cuerpo.cuotas ?? []).length }
+      if (r.ok) {
+        ultima = cuerpo.id
+        personas = (cuerpo.cuotas ?? []).length
+        // Filas que se guardan en Oracle: la propuesta, sus cuotas, sus turnos asignados y sus excepciones (D-16)
+        filas = 1 + personas + (cuerpo.detalles ?? []).length + (cuerpo.excepciones ?? []).length
+      }
     }
     if (ultima) await fetch(`${api}/api/v1/propuestas/${ultima}/descartar`, { method: 'POST', headers: h })
-    const resultado = { escenario: 'generación del mes', equipoId, anio, mes, personas, tiempos, propuestaDescartada: ultima }
+    const resultado = { escenario: 'generación del mes', equipoId, anio, mes, personas, filas, tiempos, propuestaDescartada: ultima }
     window.__TJGeneracionResultado = resultado
     return resultado
   }
