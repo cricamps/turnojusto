@@ -1,6 +1,6 @@
 # Trazabilidad entre el plan de pruebas y la evidencia
 
-Actualizada al 08-12-2026 (versión `v0.5.0`, semana 8; la primera versión, del 04-12-2026, respondió a la retroalimentación de la semana 6): cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v5.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
+Actualizada al 09-12-2026 (versión `v0.5.0`, semana 8; la primera versión, del 04-12-2026, respondió a la retroalimentación de la semana 6): cada caso del plan de pruebas (`docs/experiencia1/TSY2201_EXP1_Plan_de_pruebas_TurnoJusto_v6.docx`) indica qué prueba lo cubre, qué se verificó en QA y qué falta.
 
 **Cómo leer esta matriz**
 
@@ -9,7 +9,7 @@ Actualizada al 08-12-2026 (versión `v0.5.0`, semana 8; la primera versión, del
 - **Parcial:** una parte está verificada; la columna *Qué falta* dice exactamente qué.
 - **Pendiente:** el caso no se ha ejecutado.
 
-Resumen: 20 Aprobados, 14 Parciales y 0 Pendientes de 34 casos (en la semana 7: 19, 14 y 1). En la semana 8, CP-30 pasó a Aprobado y CP-12 a Parcial.
+Resumen: 21 Aprobados, 13 Parciales y 0 Pendientes de 34 casos (en la semana 7: 19, 14 y 1). En la semana 8, CP-30 y CP-12 pasaron a Aprobado.
 
 | Caso | Escenario | Evidencia automatizada | Evidencia en QA | Qué falta | Estado |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Resumen: 20 Aprobados, 14 Parciales y 0 Pendientes de 34 casos (en la semana 7: 
 | CP-09 | Trasladar a un empleado de sucursal | EmpleadoServiceTest, LiberacionYReasignacionTest, ProcesadorEventosEmpleadosTest y RedactorTest («CP-09: …») | — | Comprobar en QA que Reportes conserva el acumulado anterior al traslado | **Parcial** |
 | CP-10 | Exportar el reporte mensual a Excel | ExportadorExcelTest | Descarga en QA (v0.3.0) | — | **Aprobado** |
 | CP-11 | Mis turnos en un celular de 360 px | Playwright (Pixel 5, 360 × 800) «CP-11…»; misTurnos.test.ts | — | Repetir en un celular real (Android e iPhone) | **Parcial** |
-| CP-12 | Carga de 50 usuarios concurrentes | RendimientoAsignadorTest «CP-12: el mes de un equipo de 50 personas se genera en menos de 10 s» (26 ms con 60 turnos y 244 cupos) | Plan JMeter `pruebas/jmeter` y workflow *Rendimiento QA*; carga autenticada `pruebas/carga` (S8) | Ejecutar los 10 minutos con 50 usuarios en QA y comparar con los criterios (p95 < 800 ms, errores < 1 %) | **Parcial** |
+| CP-12 | Carga de 50 usuarios concurrentes | RendimientoAsignadorTest «CP-12: el mes de un equipo de 50 personas se genera en menos de 10 s» (26 ms con 60 turnos y 244 cupos); PersistenciaPorLotesTest (301 filas en 12 sentencias) | QA, 09-12-2026, v0.5.0: carga con sesión de 50 usuarios por 10 min (`pruebas/carga`): 11.619 solicitudes, 0 % de errores, p95 497 ms; JMeter (*Rendimiento QA* #3): p95 634 ms, 0 % de errores en la API; generación del mes en QA 3,1–3,3 s. Detalle en `docs/RENDIMIENTO_S8.md` | D-15: 2,05 % de errores de JMeter al descargar la SPA desde el cPanel (no afecta a la API; los navegadores reintentan) | **Aprobado** |
 | CP-13 | Empleado intenta crear un equipo | EquipoControllerTest «CP-13: el Empleado no puede crear un equipo (403) y el equipo no se crea» | Newman, carpeta «Empleado»: se omite mientras no estén los secretos QA_* | Comprobar en QA que el menú no muestra «Crear equipo» al Empleado | **Parcial** |
 | CP-14 | La generación respeta la indisponibilidad | AsignadorEquitativoTest, PropuestaServiceTest y DisponibilidadServiceTest («CP-14: …») | — | — | **Aprobado** |
 | CP-15 | Exclusión de trabajadores desactivados | AsignadorEquitativoTest, EmpleadoServiceTest (desactivar y directorio solo con activos), LiberacionYReasignacionTest, ResolutorContextoTest y RedactorTest («CP-15: …») | — | Comprobar en QA que el reporte de meses anteriores conserva su historial | **Parcial** |

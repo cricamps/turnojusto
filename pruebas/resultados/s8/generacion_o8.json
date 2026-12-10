@@ -1,0 +1,4 @@
+{"version":"47477bf (O-7 + O-8)","fecha":"2026-12-09 ~18:52 CLT","equipoId":2001,"anio":2027,"mes":2,"personas":5,"filas":22,
+ "serie1":[{"ms":14241,"servidorMs":11762,"nota":"primera solicitud tras el despliegue (arranque en frío)"},{"ms":3091,"servidorMs":1999},{"ms":3255,"servidorMs":1976}],
+ "serie2":[{"ms":3172,"servidorMs":1855},{"ms":3100,"servidorMs":1972},{"ms":3147,"servidorMs":1966}],
+ "antes":{"version":"a889fa7","ms":[9400,8591,8558],"servidorMs":[2388,2117,2091]}}

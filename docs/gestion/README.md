@@ -1,4 +1,12 @@
-# Gestión del proyecto · Sprint 3 (semana 7)
+# Gestión del proyecto y control de calidad
+
+## Semana 8 · Sprint 4 (pruebas, ajustes y optimización)
+
+| Documento | Qué contiene |
+|---|---|
+| [Informe de pruebas, ajustes y optimización](TSY2201_S8_Informe_pruebas_y_optimizacion_TurnoJusto.docx) ([versión Markdown](TSY2201_S8_Informe_pruebas_y_optimizacion_TurnoJusto.md)) | Pruebas manuales y automatizadas con su registro, fallas D-11 a D-17 clasificadas por gravedad e impacto, correcciones con su prueba de regresión, pruebas de optimización antes y después (tiempos de respuesta, consumo de recursos y eficiencia), funcionalidades desplegadas, estado de la arquitectura y recomendaciones para la entrega final. |
+
+## Semana 7 · Sprint 3
 
 | Documento | Qué contiene |
 |---|---|
