@@ -14,6 +14,7 @@ import { Encabezado, EstadoChip, Vacio } from '../componentes/Comunes'
 import { useAvisar } from '../componentes/Notificador'
 import { PanelLateral } from '../componentes/PanelLateral'
 import { formatearRut } from '../util/rut'
+import { useErroresFormulario } from '../util/erroresFormulario'
 
 const vacia: SucursalForm = { codigo: '', nombre: '', direccion: '', comuna: '', regionCodigo: 'CL-RM', horaApertura: '09:00', horaCierre: '21:00' }
 
@@ -31,8 +32,7 @@ export function validarSucursal(f: SucursalForm): Record<string, string> {
 
 function SucursalPanel({ sucursal, abierto, alCerrar }: { sucursal: Sucursal | null; abierto: boolean; alCerrar: () => void }) {
   const [f, setF] = useState<SucursalForm>(vacia)
-  const [errores, setErrores] = useState<Record<string, string>>({})
-  const [error, setError] = useState<string | null>(null)
+  const { errores, setErrores, error, setError } = useErroresFormulario(f)
   const { data: regiones } = useRegiones()
   const guardar = useGuardarSucursal()
   const avisar = useAvisar()

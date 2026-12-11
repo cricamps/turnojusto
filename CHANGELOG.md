@@ -3,6 +3,17 @@
 Cada sprint se integra en `main`, pasa el CI y queda etiquetado. Las etiquetas son los respaldos del código de cada
 avance: `git checkout <etiqueta>` reconstruye exactamente lo que se revisó esa semana.
 
+## v0.5.1 · Sprint 4 · semana 8: correcciones de la campaña de pruebas QA (10-12-2026)
+
+Campaña de pruebas funcionales en el ambiente desplegado (turnojusto.xkcx.cl) con pantallazo por caso. Encontró
+cuatro defectos nuevos, registrados y corregidos (detalle en `docs/REGISTRO_DEFECTOS.md`):
+
+- D-20 (Alta, P1): faltaban los 12 feriados del segundo semestre de 2027 → `db/org/V7__feriados_chile_2027_segundo_semestre.sql`.
+- D-19 (Media): registrar un empleado tardaba 15,8 s → la invitación de Entra se envía después del commit y fuera
+  de la solicitud (`InvitacionCuentas`), con límites de espera en el cliente de Graph.
+- D-18 (Baja): los mensajes de error de los formularios no se limpiaban al corregir el campo → `useErroresFormulario`.
+- D-21 (Baja): «Cambiar persona» ofrecía a quien aún no ingresaba a la rotación → filtro `puedeEseDia`.
+
 ## v0.5.0 · Sprint 4 · semana 8: pruebas, ajustes y optimización (09-12-2026)
 
 **Correcciones**

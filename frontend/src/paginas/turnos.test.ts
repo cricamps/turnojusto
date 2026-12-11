@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agrupar, paraCalendario } from './Calendario'
+import { agrupar, paraCalendario, puedeEseDia } from './Calendario'
 import { validarTurno } from './Turnos'
 import { fechaCorta } from '../util/formato'
 
@@ -43,5 +43,21 @@ describe('paraCalendario (CP-09)', () => {
     const [fila] = paraCalendario([a(1, 3002, 'REEMPLAZADO', 3004), a(2, 3003, 'ASIGNADO'), a(3, 3005, 'LIBERADO')])
     expect(fila.personas.map((p) => p.empleadoId)).toEqual([3004, 3003])
     expect(fila.faltan).toBe(1)
+  })
+})
+
+describe('puedeEseDia (D-21)', () => {
+  const p = { fechaIngresoRotacion: '2026-12-10', fechaDesactivacion: null } as unknown as Parameters<typeof puedeEseDia>[0]
+  it('no ofrece a quien aún no ingresa a la rotación', () => {
+    expect(puedeEseDia(p, '2026-12-04')).toBe(false)
+    expect(puedeEseDia(p, '2026-12-10')).toBe(true)
+  })
+  it('no ofrece a quien ya está desactivado ese día', () => {
+    const inactiva = { fechaIngresoRotacion: '2026-01-01', fechaDesactivacion: '2026-12-15' } as unknown as Parameters<typeof puedeEseDia>[0]
+    expect(puedeEseDia(inactiva, '2026-12-11')).toBe(true)
+    expect(puedeEseDia(inactiva, '2026-12-18')).toBe(false)
+  })
+  it('sin ficha cargada deja decidir al servidor', () => {
+    expect(puedeEseDia(undefined, '2026-12-04')).toBe(true)
   })
 })

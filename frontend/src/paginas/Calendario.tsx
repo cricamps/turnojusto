@@ -103,6 +103,14 @@ function Desviacion({ d }: { d: number }) {
   )
 }
 
+/** Fechas ISO (aaaa-mm-dd): se comparan como texto. Sin ficha cargada se deja decidir al servidor. */
+export function puedeEseDia(p: Empleado | undefined, fecha: string): boolean {
+  if (!p) return true
+  if (p.fechaIngresoRotacion && p.fechaIngresoRotacion > fecha) return false
+  if (p.fechaDesactivacion && p.fechaDesactivacion <= fecha) return false
+  return true
+}
+
 function CambiarPersonaDialogo({ propuesta, detalle, personas, alCerrar }: {
   propuesta: Propuesta; detalle: DetallePropuesta | null; personas: Map<number, Empleado>; alCerrar: () => void
 }) {
@@ -112,7 +120,8 @@ function CambiarPersonaDialogo({ propuesta, detalle, personas, alCerrar }: {
   useEffect(() => setError(null), [detalle])
   if (!detalle) return null
   const enElTurno = new Set(propuesta.detalles.filter((d) => d.fecha === detalle.fecha && d.configTurnoId === detalle.configTurnoId).map((d) => d.empleadoId))
-  const candidatos = propuesta.cuotas.filter((c) => !enElTurno.has(c.empleadoId))
+  // D-21: no se ofrece a quien ese día aún no ingresa a la rotación o ya fue desactivado.
+  const candidatos = propuesta.cuotas.filter((c) => !enElTurno.has(c.empleadoId) && puedeEseDia(personas.get(c.empleadoId), detalle.fecha))
     .sort((a, b) => (b.cuotaEsperada + b.deficitPrevio - b.asignados) - (a.cuotaEsperada + a.deficitPrevio - a.asignados))
   const actual = personas.get(detalle.empleadoId)
   return (
@@ -139,7 +148,8 @@ function CambiarPersonaDialogo({ propuesta, detalle, personas, alCerrar }: {
             )
           })}
         </List>
-        <Typography variant="caption" color="text.secondary">Si la persona registró que no puede ese día, el sistema no permite el cambio.</Typography>
+        {candidatos.length === 0 && <Typography variant="body2" sx={{ mb: 1 }}>No hay otra persona del equipo que pueda tomar este turno.</Typography>}
+        <Typography variant="caption" color="text.secondary">Solo aparecen quienes ya están en la rotación ese día. Si la persona registró que no puede ese día, el sistema no permite el cambio.</Typography>
       </DialogContent>
       <DialogActions><Button onClick={alCerrar}>Cancelar</Button></DialogActions>
     </Dialog>
