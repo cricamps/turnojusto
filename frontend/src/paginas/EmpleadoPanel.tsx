@@ -7,6 +7,7 @@ import { useAvisar } from '../componentes/Notificador'
 import { PanelLateral } from '../componentes/PanelLateral'
 import { hoyIso, nombreRol } from '../util/formato'
 import { normalizarRut, rutValido } from '../util/rut'
+import { useErroresFormulario } from '../util/erroresFormulario'
 
 const vacio = (sucursalId: number | '' = ''): EmpleadoForm => ({
   rut: '', nombres: '', apellidos: '', correo: '', telefono: '', cargo: '', rol: 'EMPLEADO', sucursalId, equipoId: '', fechaIngresoRotacion: hoyIso(),
@@ -49,8 +50,7 @@ export function validarEmpleado(f: EmpleadoForm): Record<string, string> {
 export function EmpleadoPanel({ abierto, empleado, perfil, alCerrar }: { abierto: boolean; empleado: Empleado | null; perfil: Perfil; alCerrar: () => void }) {
   const coordinador = perfil.rol === 'COORDINADOR'
   const [f, setF] = useState<EmpleadoForm>(vacio())
-  const [errores, setErrores] = useState<Record<string, string>>({})
-  const [error, setError] = useState<string | null>(null)
+  const { errores, setErrores, error, setError } = useErroresFormulario(f)
   const { data: sucursales } = useSucursales()
   const { data: equipos } = useEquipos()
   const guardar = useGuardarEmpleado()

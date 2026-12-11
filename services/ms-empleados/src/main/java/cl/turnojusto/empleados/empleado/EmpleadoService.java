@@ -14,7 +14,7 @@ import cl.turnojusto.empleados.empleado.dto.EmpleadoResponse;
 import cl.turnojusto.empleados.empleado.dto.ResumenResponse;
 import cl.turnojusto.empleados.empleado.dto.TrasladoRequest;
 import cl.turnojusto.empleados.empleado.dto.TrasladoResponse;
-import cl.turnojusto.empleados.integracion.ProveedorIdentidad;
+import cl.turnojusto.empleados.integracion.InvitacionCuentas;
 import cl.turnojusto.empleados.integracion.ValidadorUbicacion;
 import cl.turnojusto.empleados.integracion.ValidadorUbicacion.Ubicacion;
 import cl.turnojusto.empleados.outbox.RegistroEventos;
@@ -48,15 +48,15 @@ public class EmpleadoService {
     private final TrasladoRepository traslados;
     private final ValidadorUbicacion ubicacion;
     private final RegistroEventos eventos;
-    private final ProveedorIdentidad identidad;
+    private final InvitacionCuentas invitaciones;
 
     public EmpleadoService(EmpleadoRepository empleados, TrasladoRepository traslados, ValidadorUbicacion ubicacion,
-                           RegistroEventos eventos, ProveedorIdentidad identidad) {
+                           RegistroEventos eventos, InvitacionCuentas invitaciones) {
         this.empleados = empleados;
         this.traslados = traslados;
         this.ubicacion = ubicacion;
         this.eventos = eventos;
-        this.identidad = identidad;
+        this.invitaciones = invitaciones;
     }
 
     @Transactional(readOnly = true)
@@ -129,12 +129,11 @@ public class EmpleadoService {
         e.actualizarDatos(rut, req.nombres().trim(), req.apellidos().trim(), correo, vacioANull(req.telefono()),
                 vacioANull(req.cargo()), req.rol(), req.fechaIngresoRotacion());
         e.auditar(ctx.oid());
-        // La ficha queda en Oracle; la cuenta para iniciar sesión se crea en Entra (IDaaS).
-        identidad.crearCuenta(correo, e.getNombres() + " " + e.getApellidos())
-                .filter(oid -> empleados.findByUsuarioOid(oid).isEmpty())
-                .ifPresent(e::vincularCuenta);
         Empleado guardado = empleados.save(e);
         eventos.registrar(ctx.empresaId(), "EmpleadoRegistrado", guardado.getId(), datosEvento(guardado));
+        // La ficha queda en Oracle; la cuenta para iniciar sesión se crea en Entra (IDaaS) después
+        // del commit y fuera de esta solicitud (D-19: antes el registro esperaba ~15 s a Graph).
+        invitaciones.invitarDespuesDelCommit(guardado.getId(), correo, e.getNombres() + " " + e.getApellidos());
         return EmpleadoResponse.de(guardado);
     }
 

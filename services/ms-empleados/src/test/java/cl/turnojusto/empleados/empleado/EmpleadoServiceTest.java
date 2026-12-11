@@ -15,7 +15,7 @@ import cl.turnojusto.empleados.comun.ReglaNegocioException;
 import cl.turnojusto.empleados.empleado.dto.DesactivacionRequest;
 import cl.turnojusto.empleados.empleado.dto.EmpleadoRequest;
 import cl.turnojusto.empleados.empleado.dto.TrasladoRequest;
-import cl.turnojusto.empleados.integracion.ProveedorIdentidad;
+import cl.turnojusto.empleados.integracion.InvitacionCuentas;
 import cl.turnojusto.empleados.integracion.ValidadorUbicacion;
 import cl.turnojusto.empleados.outbox.RegistroEventos;
 import cl.turnojusto.empleados.seguridad.ContextoUsuario;
@@ -51,7 +51,7 @@ class EmpleadoServiceTest {
     @Mock
     RegistroEventos eventos;
     @Mock
-    ProveedorIdentidad identidad;
+    InvitacionCuentas invitaciones;
     @InjectMocks
     EmpleadoService servicio;
 
@@ -73,9 +73,10 @@ class EmpleadoServiceTest {
     @DisplayName("CP-20: registra un empleado con RUT normalizado y publica EmpleadoRegistrado")
     void creaEmpleado() {
         when(empleados.save(any(Empleado.class))).thenAnswer(i -> i.getArgument(0));
-        when(identidad.crearCuenta("ana@demo.cl", "Ana Pérez")).thenReturn(Optional.of("oid-nuevo"));
         var r = servicio.crear(ADMIN, solicitud("12.345.678-5", "ANA@Demo.cl"));
-        assertThat(r.cuentaVinculada()).isTrue();
+        // D-19: la cuenta de Entra se invita después del commit; la respuesta no la espera.
+        assertThat(r.cuentaVinculada()).isFalse();
+        verify(invitaciones).invitarDespuesDelCommit(any(), eq("ana@demo.cl"), eq("Ana Pérez"));
         assertThat(r.rut()).isEqualTo("12345678-5");
         assertThat(r.correo()).isEqualTo("ana@demo.cl");
         assertThat(r.empresaId()).isEqualTo(1000L);
@@ -87,7 +88,6 @@ class EmpleadoServiceTest {
     @DisplayName("CP-20: el Coordinador registra una persona con rol Empleado en su sucursal")
     void coordinadorRegistraEnSuSucursal() {
         when(empleados.save(any(Empleado.class))).thenAnswer(i -> i.getArgument(0));
-        when(identidad.crearCuenta(any(), any())).thenReturn(Optional.empty());
         var r = servicio.crear(COORD, solicitud("12.345.678-5", "ana@demo.cl"));
         assertThat(r.sucursalId()).isEqualTo(1001L);
         verify(eventos).registrar(eq(1000L), eq("EmpleadoRegistrado"), any(), anyMap());

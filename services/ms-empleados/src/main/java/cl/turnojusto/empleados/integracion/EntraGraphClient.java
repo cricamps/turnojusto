@@ -1,5 +1,6 @@
 package cl.turnojusto.empleados.integracion;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -40,7 +42,11 @@ public class EntraGraphClient implements ProveedorIdentidad {
                             @Value("${tj.entra.cliente-id:}") String clienteId,
                             @Value("${tj.entra.secreto:}") String secreto,
                             @Value("${tj.entra.url-aplicacion:}") String urlAplicacion) {
-        this.cliente = builder.build();
+        // D-19: límites de espera para que una demora de Graph no retenga hilos indefinidamente.
+        SimpleClientHttpRequestFactory fabrica = new SimpleClientHttpRequestFactory();
+        fabrica.setConnectTimeout(Duration.ofSeconds(3));
+        fabrica.setReadTimeout(Duration.ofSeconds(10));
+        this.cliente = builder.requestFactory(fabrica).build();
         this.inquilino = inquilino;
         this.clienteId = clienteId;
         this.secreto = secreto;

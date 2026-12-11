@@ -14,6 +14,7 @@ import { Encabezado, Vacio } from '../componentes/Comunes'
 import { useAvisar } from '../componentes/Notificador'
 import { PanelLateral } from '../componentes/PanelLateral'
 import { diasSemana, fecha, hoyIso } from '../util/formato'
+import { useErroresFormulario } from '../util/erroresFormulario'
 
 const vacio = (equipoId: number): ConfigTurnoForm => ({
   equipoId, nombre: '', diaSemana: 5, horaInicio: '18:00', horaFin: '22:00', personasRequeridas: 2,
@@ -39,8 +40,7 @@ function TurnoPanel({ abierto, turno, equipo, alCerrar }: { abierto: boolean; tu
   const guardar = useGuardarTurno()
   const avisar = useAvisar()
   const [f, setF] = useState<ConfigTurnoForm>(vacio(0))
-  const [errores, setErrores] = useState<Record<string, string>>({})
-  const [error, setError] = useState<string | null>(null)
+  const { errores, setErrores, error, setError } = useErroresFormulario(f)
   useEffect(() => {
     if (!abierto || !equipo) return
     setF(turno ? { equipoId: turno.equipoId, nombre: turno.nombre, diaSemana: turno.diaSemana, horaInicio: turno.horaInicio,
