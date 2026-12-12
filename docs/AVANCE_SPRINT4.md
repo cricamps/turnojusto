@@ -113,7 +113,7 @@ los recorridos en QA con las cuentas demo que dejan en Parcial a los casos por r
   nuevos, CP-35 a CP-43); 32 con pantallazo en QA, 42 aprobados y 1 parcial (CP-05). Evidencia en
   `docs/evidencias/s8/qa` y en el Plan de pruebas v7.
 - **Fallas nuevas:** D-18 a D-22. D-20 (feriados del segundo semestre de 2027, Alta) se aplicó en Oracle; D-18, D-19
-  y D-21 se corrigieron en v0.5.1 (PR #6) y D-18 y D-19 se verificaron en QA; D-22 (Baja) queda planificada.
+  y D-21 se corrigieron en v0.5.1 (PR #6); las cuatro se verificaron en QA el 11-12 y D-22 (Baja) queda planificada.
 - **Rendimiento por pantalla:** tiempo de carga de las 9 pantallas medido en el navegador (interfaz en 81–140 ms,
   datos en 1,9–2,8 s, ~10 s en la primera carga después de encender QA).
 - **Cuentas demo para el video:** admin.demo, coordinador.demo y empleado.demo; guion en `docs/GUION_VIDEO_S8.md`.

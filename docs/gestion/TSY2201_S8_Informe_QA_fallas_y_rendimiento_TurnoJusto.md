@@ -102,6 +102,8 @@ Ley 20.983) y el regional de Arica (07-06). Se aplicó en Oracle como ADMIN con 
 
 ![D-20 después: V7 aplicada en Oracle, 13 feriados insertados (11-12-2026 23:22)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-20_despues_V7_aplicada_Oracle.jpg){width=15.5cm}
 
+![D-20 después: la pantalla Feriados de 2027 muestra junio a diciembre (11-12-2026 23:48)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-20_despues_feriados_2027_pantalla.jpg){width=15.5cm}
+
 ## 3.2 D-19 · Registrar un empleado tardaba 15,8 s (Media)
 
 **Error:** en CP-20 el botón «Registrar empleado» quedó en «Guardando…» y la solicitud POST /api/v1/empleados tardó
@@ -139,7 +141,10 @@ servidor lo rechazó, pero la lista no debía mostrarla.
 ![D-21: el servidor bloquea el cambio con «La persona no está disponible el 2026-12-04…»](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/casos/CP-14.jpg){width=15.5cm}
 
 **Corrección (v0.5.1):** el diálogo filtra con puedeEseDia (fecha de ingreso y de desactivación) y avisa si no queda
-nadie; el servidor sigue validando. Regresión: turnos.test.ts «puedeEseDia (D-21)» (3 pruebas).
+nadie; el servidor sigue validando. Regresión: turnos.test.ts «puedeEseDia (D-21)» (3 pruebas). Verificado en QA:
+
+![D-21 después: para el vie 04-12 solo se ofrece a Tomás Valenzuela (11-12-2026 23:49)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-21_despues_lista_sin_persona_no_disponible.jpg){width=15.5cm}
+
 
 ## 3.5 D-22 · El Inicio del Coordinador muestra el total de la empresa (Baja, abierta)
 
