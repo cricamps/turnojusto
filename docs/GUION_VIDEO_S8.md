@@ -13,7 +13,8 @@ Administrador y Cristobal la del Coordinador y del Empleado (o como lo acuerden)
 1. QA encendido: en GitHub, *Actions → Pausar o reanudar QA → reanudar*, y esperar a que el resumen muestre 5 de 5 servicios sanos.
    El Learner Lab de AWS tiene que estar iniciado.
 2. Navegador con zoom al 100 %, sin otras pestañas visibles y con las notificaciones del sistema silenciadas.
-3. Tener a mano las tres cuentas: **Administrador** (cri.camps@duocuc.cl), **coordinador.demo** y **empleado.demo**.
+3. Tener a mano las tres cuentas demo, una por tipo de usuario: **admin.demo** (Andrea Muñoz Rivas, Administradora), **coordinador.demo** (Carlos Soto Fuentes, Coordinador de Casa Matriz) y **empleado.demo** (Valentina Rojas Díaz, Empleada de Cajas), todas `@CloudeGrupo2.onmicrosoft.com`. Si falla una contraseña, el administrador del inquilino la restablece en Entra.
+4. Opcional (login con un usuario que no existe): ingresar con una cuenta sin ficha en TurnoJusto muestra «No tienes acceso todavía».
    Conviene abrir cada una en una ventana de incógnito distinta, así no hay que cerrar sesión entre escenas.
 4. Datos de la demo: empresa con sucursales Casa Matriz y otra sucursal, equipo **Cajas** (Casa Matriz) con 5 personas,
    mes de trabajo **enero 2027** (vacío, para generar en vivo) y **diciembre 2026** (ya publicado, para Mis turnos y reportes).
@@ -26,7 +27,7 @@ Administrador y Cristobal la del Coordinador y del Empleado (o como lo acuerden)
 
 ## Escena 2 · Inicio de sesión (F1) (1 min)
 
-1. Abrir https://turnojusto.xkcx.cl → **Ingresar con mi cuenta** → elegir la cuenta del Administrador (Microsoft Entra ID).
+1. Abrir https://turnojusto.xkcx.cl → **Ingresar con mi cuenta** → elegir **admin.demo** (Microsoft Entra ID).
 2. Mostrar que el menú lateral cambia según el rol y el nombre y rol arriba a la derecha.
 3. Decir: «el acceso es con la cuenta institucional; cada persona solo ve los datos de su empresa, y el Coordinador solo los de su sucursal».
 

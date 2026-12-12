@@ -9,7 +9,7 @@ Actualizada al 09-12-2026 (versión `v0.5.0`, semana 8; la primera versión, del
 - **Parcial:** una parte está verificada; la columna *Qué falta* dice exactamente qué.
 - **Pendiente:** el caso no se ha ejecutado.
 
-Resumen: 21 Aprobados, 13 Parciales y 0 Pendientes de 34 casos (en la semana 7: 19, 14 y 1). En la semana 8, CP-30 y CP-12 pasaron a Aprobado.
+Resumen al 11-12-2026, después de la campaña de pruebas QA en el sistema desplegado: **42 Aprobados y 1 Parcial de 43 casos** (34 del plan y 9 nuevos, CP-35 a CP-43); ver la sección *Campaña de pruebas QA* al final. Al 09-12 eran 21 Aprobados y 13 Parciales de 34 (en la semana 7: 19, 14 y 1).
 
 | Caso | Escenario | Evidencia automatizada | Evidencia en QA | Qué falta | Estado |
 |---|---|---|---|---|---|
@@ -91,3 +91,57 @@ Resumen: 21 Aprobados, 13 Parciales y 0 Pendientes de 34 casos (en la semana 7: 
 cd services/ms-turnos
 grep -rho 'DisplayName("CP-[0-9]*' src/test | sort | uniq -c
 ```
+
+
+## Campaña de pruebas QA en el sistema desplegado (10 y 11-12-2026)
+
+Pruebas funcionales de QA (no unitarias) en https://turnojusto.xkcx.cl con las cuentas de los tres roles: en el
+navegador con mouse y teclado o contra la API con el token real de cada rol. Cada pantallazo
+(`docs/evidencias/s8/qa/casos`) lleva una franja con el caso, el resultado esperado, el obtenido y la hora. El
+detalle con las imágenes está en el Plan de pruebas v7 (`docs/experiencia1`).
+
+| Caso | Escenario | Rol | Tipo | Resultado obtenido | Evidencia | Estado |
+|---|---|---|---|---|---|---|
+| CP-01 | Acceso a la API sin token, con firma alterada y con token válido | Sin sesión / Administrador | API con token | Sin token 401, firma alterada 401 y token válido 200 en el API Gateway de QA. | `casos/CP-01.jpg` | **Aprobado** |
+| CP-02 | Un Empleado intenta aprobar un reemplazo | Empleado | Automatizada (CI) + video | ReemplazoControllerTest «CP-02…» (403). En la sesión de empleado.demo (11-12) la bandeja «Por decidir» no aparece; se muestra en el video. | Prueba automatizada y video funcional | **Aprobado** |
+| CP-03 | El Coordinador consulta datos de otra sucursal | Coordinador | API con token | Las consultas a Maipú devuelven solo datos de Casa Matriz (filtro ignorado) o 404 para una ficha ajena. | `casos/CP-03.jpg` | **Aprobado** |
+| CP-04 | No hay turnos en feriados ni días especiales | Administrador | Manual (navegador) | Propuesta de enero 2027: solo viernes 08, 15, 22 y 29; «Omitidos por feriado: 1»; 1.964 ms. | `casos/CP-04.jpg` | **Aprobado** |
+| CP-05 | Contraste del algoritmo con 6 meses históricos | — | Automatizada (CI) + video | ContrasteHistoricoTest «CP-05» con datos sintéticos; falta contrastar con datos reales de una empresa (fuera del alcance de QA). | Prueba automatizada y video funcional | **Parcial** |
+| CP-06 | Ingreso a la rotación a mitad de período | Administrador | Manual (navegador) | Valentina (ingreso 10-12) capacidad 2 y cuota 1,09 frente a 3 y 1,64 del resto; el 25-12 se omite. | `casos/CP-06.jpg` | **Aprobado** |
+| CP-07 | Editar la propuesta antes de publicar | Administrador | Manual (navegador) | Felipe → Tomás el 04-12: desviación 1,36, aviso amarillo y estado «ajustada a mano»; luego «Volver a generar». La publicación se muestra en el video. | `casos/CP-07.jpg` | **Aprobado** |
+| CP-08 | Aprobar un reemplazo y contabilizar a quien cubrió | Coordinador | Automatizada (CI) + video | ReemplazoServiceTest, ReemplazoTest y CalculadoraEquidadTest «CP-08…»; el reporte de Casa Matriz muestra 1 reemplazo aprobado (CP-39). Flujo completo en el video. | Prueba automatizada y video funcional | **Aprobado** |
+| CP-09 | Trasladar a un empleado de sucursal | Administrador | Manual (navegador) | Casa Matriz · Bodega → Maipú · Cajas el 10-12-2026; «Traslados (2)». | `casos/CP-09.jpg` | **Aprobado** |
+| CP-10 | Exportar el reporte a Excel | Administrador | API con token | 200, archivo .xlsx de 4 hojas (6,8 kB); primera llamada 7.849 ms. | `casos/CP-10.jpg` | **Aprobado** |
+| CP-11 | Mis turnos en un celular de 360 px | Empleado | Automatizada (CI) + video | Playwright «CP-11» (Pixel 5, 360 × 800) en el CI; empleado.demo ingresó en QA el 11-12. Vista de celular en el video. | Prueba automatizada y video funcional | **Aprobado** |
+| CP-12 | Carga de 50 usuarios concurrentes | 50 usuarios | Rendimiento | 09-12-2026, v0.5.0: 11.619 solicitudes, 0 % de errores, p95 497 ms (detalle en el informe de rendimiento). | Prueba automatizada y video funcional | **Aprobado** |
+| CP-13 | Un Empleado intenta crear un equipo | Empleado | Automatizada (CI) + video | EquipoControllerTest «CP-13» (403); el menú de empleado.demo no muestra Equipos (video). | Prueba automatizada y video funcional | **Aprobado** |
+| CP-14 | La edición y la generación respetan la indisponibilidad | Administrador | Manual (navegador) | «La persona no está disponible el 2026-12-04…» al elegir a quien ingresa el 10-12 (originó D-21). | `casos/CP-14.jpg` | **Aprobado** |
+| CP-15 | Desactivar un empleado sin borrar su historial | Administrador | Manual (navegador) | Inactivo desde 10-12-2026 con motivo; historial de traslados visible; opción Reactivar. | `casos/CP-15.jpg` | **Aprobado** |
+| CP-16 | Un evento repetido no duplica las notificaciones | — | Automatizada (CI) + video | ProcesadorEventosTest «CP-16»; en Azure (02-12) el mismo evento 4 veces → 1 procesamiento y 0 mensajes en dead-letter. | Prueba automatizada y video funcional | **Aprobado** |
+| CP-17 | El Administrador crea un equipo | Administrador | Manual (navegador) | «Reposición QA S8» en Casa Matriz, activo, 0 integrantes. | `casos/CP-17.jpg` | **Aprobado** |
+| CP-18 | No se duplica un equipo en la misma sucursal | Administrador | Manual (navegador) | «Ya existe el equipo Cajas en la sucursal Casa Matriz Santiago Centro». | `casos/CP-18.jpg` | **Aprobado** |
+| CP-19 | Asignar el coordinador de un equipo | Administrador | Manual (navegador) | Sofía Sepúlveda Vera asignada a «Reposición QA S8» desde 10-12-2026. | `casos/CP-19.jpg` | **Aprobado** |
+| CP-20 | Registrar un empleado con datos válidos | Administrador | Manual (navegador) | Valentina Rojas Prueba (23.456.789-6) registrada; el guardado tardó 15,8 s (originó D-19). | `casos/CP-20.jpg` | **Aprobado** |
+| CP-21 | Campos obligatorios al registrar | Administrador | Manual (navegador) | «Revisa 5 campo(s)»: RUT, nombres, apellidos, correo y sucursal. | `casos/CP-21.jpg` | **Aprobado** |
+| CP-22 | RUT con dígito verificador inválido | Administrador | Manual (navegador) | 23.456.789-1 rechazado «El RUT no es válido (revisa el dígito verificador)». | `casos/CP-22.jpg` | **Aprobado** |
+| CP-23 | RUT repetido en la empresa | Administrador | Manual (navegador) | «Ya existe un empleado con el RUT 16697009-1 en la empresa». | `casos/CP-23.jpg` | **Aprobado** |
+| CP-24 | Editar los datos de un empleado | Administrador | Manual (navegador) | Teléfono y cargo actualizados; la ficha muestra la cuenta vinculada a Entra. | `casos/CP-24.jpg` | **Aprobado** |
+| CP-25 | Crear la configuración de un turno | Administrador | Manual (navegador) | «Viernes tarde QA», viernes 18:00–22:00, 2 personas, Activo. | `casos/CP-25.jpg` | **Aprobado** |
+| CP-26 | Personas por turno fuera de rango | Administrador | Manual (navegador) | 0 y 25 rechazados «Debe ser entre 1 y 20 personas» (el aviso anterior no se limpiaba: D-18). | `casos/CP-26.jpg` | **Aprobado** |
+| CP-27 | Turno duplicado del mismo día y hora | Administrador | Manual (navegador) | «Ya existe un turno ese día y hora». | `casos/CP-27.jpg` | **Aprobado** |
+| CP-28 | El Coordinador rechaza un reemplazo con motivo | Coordinador | Automatizada (CI) + video | ReemplazoServiceTest «CP-28…»; flujo en el video con coordinador.demo. | Prueba automatizada y video funcional | **Aprobado** |
+| CP-29 | No se puede rechazar sin motivo | Coordinador | Automatizada (CI) + video | ReemplazoControllerTest «CP-29…» (400). | Prueba automatizada y video funcional | **Aprobado** |
+| CP-30 | Solo se ofrecen reemplazantes disponibles | Empleado | Automatizada (CI) + video | ReemplazoServiceTest «CP-30…» (422 «Reemplazante no disponible»). | Prueba automatizada y video funcional | **Aprobado** |
+| CP-31 | Hora de cierre anterior a la apertura | Administrador | Manual (navegador) | Apertura 22:00 / cierre 21:00 rechazado «Debe ser posterior a la apertura». | `casos/CP-31.jpg` | **Aprobado** |
+| CP-32 | Día especial solo de su sucursal | Administrador | Manual (navegador) | «Inventario anual QA» 15-02-2027, Día especial, Casa Matriz (originó D-20). | `casos/CP-32.jpg` | **Aprobado** |
+| CP-33 | Reemplazo entre sucursales con doble aprobación | Coordinadores | Automatizada (CI) + video | ReemplazoTest y ReemplazoServiceTest «CP-33…». | Prueba automatizada y video funcional | **Aprobado** |
+| CP-34 | Permisos por rol en cada recurso | Coordinador | Manual (navegador) | Rol fijo «Empleado», sucursal fija «Tu sucursal» y lista con sus 9 fichas. | `casos/CP-34.jpg` | **Aprobado** |
+| CP-35 | Inicio de sesión con Microsoft Entra ID (nuevo) | Los 3 roles | Manual (navegador) | Pantalla de ingreso; coordinador.demo y empleado.demo ingresaron en QA el 11-12 y ven sus menús; se agregó admin.demo (Administradora) para el video. | `casos/CP-35_pantalla_login.jpg` | **Aprobado** |
+| CP-36 | Cerrar sesión (nuevo) | Coordinador | Manual (navegador) | «Cerrar sesión» lleva al cierre de sesión de Microsoft, que pide la cuenta a cerrar. | `casos/CP-36_paso1_menu.jpg`, `casos/CP-36_paso2_entra.jpg` | **Aprobado** |
+| CP-37 | Buscar empleados por nombre (nuevo) | Administrador | Manual (navegador) | «Valentina» deja 2 resultados (pantallazo de CP-20). | `casos/CP-20.jpg` | **Aprobado** |
+| CP-38 | No se desactiva una sucursal con equipos activos (nuevo) | Administrador | Manual (navegador) | Viña del Mar sigue activa: «Primero desactiva los equipos activos de la sucursal». | `casos/CP-38.jpg` | **Aprobado** |
+| CP-39 | Reportes filtrados por período y sucursal (nuevo) | Administrador | Manual (navegador) | Nov-2026 a ene-2027, Casa Matriz: 12 turnos-persona, desviación 0,67, 0 % excepciones, 1 reemplazo. | `casos/CP-39.jpg` | **Aprobado** |
+| CP-40 | Ruta no permitida para el rol (nuevo) | Coordinador | Manual (navegador) | /empresa → / (Inicio de Casa Matriz). | `casos/CP-40.jpg` | **Aprobado** |
+| CP-41 | Desactivar un turno configurado (nuevo) | Administrador | Manual (navegador) | «Cierre extendido QA» Inactivo con opción Activar. | `casos/CP-41.jpg` | **Aprobado** |
+| CP-42 | Turno fuera del horario de la sucursal (nuevo) | Administrador | Manual (navegador) | 20:00–23:30 en Maipú (10:00–22:00) marcado y con el aviso «Ojo: queda fuera del horario de la sucursal». | `casos/CP-42.jpg` | **Aprobado** |
+| CP-43 | Reactivar un empleado (nuevo) | Administrador | Manual (navegador) | Valentina Activa en Bodega con «Traslados (1)»; la ficha se actualiza ~3 s después del aviso. | `casos/CP-43.jpg` | **Aprobado** |
