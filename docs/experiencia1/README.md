@@ -28,7 +28,7 @@ Documentos técnicos del repositorio que también se actualizaron en esta entreg
 
 - [`docs/AVANCE_SPRINT4.md`](../AVANCE_SPRINT4.md): pruebas, fallas, correcciones, optimización y estado de la arquitectura en la semana 8.
 - [`docs/RENDIMIENTO_S8.md`](../RENDIMIENTO_S8.md): pruebas de rendimiento y optimización (antes y después).
-- [`docs/REGISTRO_DEFECTOS.md`](../REGISTRO_DEFECTOS.md): 22 defectos con gravedad, impacto, prioridad, corrección y regresión.
+- [`docs/REGISTRO_DEFECTOS.md`](../REGISTRO_DEFECTOS.md): 23 defectos con gravedad, impacto, prioridad, corrección y regresión.
 - [`docs/TRAZABILIDAD_PRUEBAS.md`](../TRAZABILIDAD_PRUEBAS.md): matriz entre los casos del plan de pruebas y su evidencia.
 - [`docs/gestion`](../gestion/README.md): informe de pruebas y optimización (09-12) e informe de pruebas QA, fallas y rendimiento (11-12) de la semana 8.
 - [`README.md`](../../README.md) y [`CHANGELOG.md`](../../CHANGELOG.md).

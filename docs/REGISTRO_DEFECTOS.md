@@ -52,6 +52,7 @@ despliegue); *Alta* o *Media con impacto Alto* → P2 (dentro del sprint); el re
 | D-20 | La pantalla Feriados de 2027 terminaba el 21-05-2027: la migración V5 cargó solo el primer semestre de 2027, por lo que una propuesta de junio a diciembre de 2027 habría puesto turnos en 12 feriados nacionales (incumple CP-04 y F6) | Prueba QA CP-32, 10-12-2026 22:57 (`docs/evidencias/s8/qa/defectos/D-20_feriados_2027_solo_hasta_mayo.jpg`) | Alta | Alto | P1 | `db/org/V7__feriados_chile_2027_segundo_semestre.sql`: 12 feriados nacionales del segundo semestre de 2027 (incluye el viernes 17-09 de la Ley 20.983) y el regional de Arica del 07-06 | v0.5.1 | Aplicada en Oracle el 11-12-2026 23:22 como ADMIN (`db/org/V7_aplicar_como_ADMIN.sql`, idempotente): 13 filas, 12 nacionales y 1 regional (`D-20_despues_V7_aplicada_Oracle.jpg`); CP-04 con un mes del segundo semestre de 2027 | Cerrado |
 | D-21 | «Cambiar persona» en la propuesta ofrecía a quien todavía no ingresaba a la rotación ese día (el servidor lo rechazaba con «La persona no está disponible…», pero la lista no debía mostrarla) | Prueba QA CP-14, 10-12-2026 23:03 (`docs/evidencias/s8/qa/defectos/D-21_antes_lista_ofrece_persona_no_disponible.jpg`) | Baja | Bajo | P3 | El diálogo filtra con `puedeEseDia` (fecha de ingreso y de desactivación) y avisa si no queda nadie; el servidor sigue validando la disponibilidad | v0.5.1 | `turnos.test.ts` «puedeEseDia (D-21)» (3 pruebas); repetido en QA el 11-12-2026 con v0.5.1: el diálogo del vie 04-12 ya solo ofrece a Tomás Valenzuela (`D-21_despues_lista_sin_persona_no_disponible.jpg`) | Cerrado (verificado en QA) |
 | D-22 | En el Inicio del Coordinador («Resumen de tu sucursal») la tarjeta «Empleados en rotación» muestra 18 «en la empresa» (total de la empresa), mientras su sucursal tiene 9; el resto de la página y la API sí se limitan a su sucursal | Prueba QA CP-03 con coordinador.demo, 11-12-2026 23:14 (`docs/evidencias/s8/qa/casos/CP-03.jpg`) | Baja | Bajo | P3 | Propuesta: para el Coordinador, la tarjeta debe contar solo su sucursal (`/api/v1/empleados/resumen` filtrado por el contexto del token) | — | CP-03 en QA | Abierto (planificado para el EFT) |
+| D-23 | En «Pedir reemplazo», la lista «¿Quién te reemplaza?» repite los grupos de otras sucursales (1002, 1003, 1002, 1003…) y los rotula con el número de la sucursal en vez de su nombre | Prueba QA CP-30 con empleado.demo, 11-12-2026 23:55 (`docs/evidencias/s8/qa/defectos/D-23_grupos_repetidos.jpg`) | Baja | Bajo | P3 | Propuesta: ordenar los candidatos por grupo antes de agruparlos (el Autocomplete agrupa solo opciones contiguas) y mostrar el nombre de la sucursal que ya entrega ms-organizacion | — | CP-30 en QA | Abierto (planificado para el EFT) |
 
 ## Resumen
 
@@ -60,11 +61,11 @@ despliegue); *Alta* o *Media con impacto Alto* → P2 (dentro del sprint); el re
 | Crítica | 0 | 0 |
 | Alta | 7 (D-04, D-10, D-11, D-13, D-14, D-16, D-20) | 7 |
 | Media | 7 (D-03, D-06, D-07, D-08, D-12, D-17, D-19) | 7 |
-| Baja | 8 (D-01, D-02, D-05, D-09, D-15, D-18, D-21, D-22) | 6 |
-| **Total** | **22** | **20** |
+| Baja | 9 (D-01, D-02, D-05, D-09, D-15, D-18, D-21, D-22, D-23) | 6 |
+| **Total** | **23** | **20** |
 
-Los defectos D-18 a D-22 salieron de la campaña de pruebas QA del 10 y 11-12-2026 (43 casos: 32 ejecutados en
-turnojusto.xkcx.cl con pantallazo, 10 con pruebas automatizadas y el video funcional, y CP-12 con la prueba de carga;
+Los defectos D-18 a D-23 salieron de la campaña de pruebas QA del 10 y 11-12-2026 (43 casos: 36 ejecutados en
+turnojusto.xkcx.cl con pantallazo, 6 con pruebas automatizadas y el video funcional, y CP-12 con la prueba de carga;
 ver `docs/TRAZABILIDAD_PRUEBAS.md`).
 
 ## Cómo se registra un defecto nuevo

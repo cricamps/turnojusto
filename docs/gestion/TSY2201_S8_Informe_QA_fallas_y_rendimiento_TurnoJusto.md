@@ -12,11 +12,11 @@ Este informe complementa el informe de pruebas y optimización del 09-12-2026 co
 sistema desplegado en la nube (https://turnojusto.xkcx.cl), ejecutada el 10 y el 11-12-2026 con las tres cuentas de
 la aplicación (Administrador, Coordinador y Empleado). Reúne lo que pide la pauta en un solo lugar:
 
-- **Pruebas QA:** 43 casos (34 del plan y 9 nuevos). 32 se ejecutaron en el navegador o contra la API con el token de
-  cada rol y tienen pantallazo con el caso, el resultado esperado y el obtenido; 10 se cubren con pruebas automatizadas
+- **Pruebas QA:** 43 casos (34 del plan y 9 nuevos). 36 se ejecutaron en el navegador o contra la API con el token de
+  cada rol y tienen pantallazo con el caso, el resultado esperado y el obtenido; 6 se cubren con pruebas automatizadas
   y el video funcional; CP-12 con la prueba de carga. El detalle caso por caso está en el **Plan de pruebas v7**.
-- **Fallas:** 22 registradas en todo el proyecto, **ordenadas de la más grave a la menos grave** en la sección 2, con
-  su impacto y prioridad. La campaña QA encontró 5 nuevas (D-18 a D-22).
+- **Fallas:** 23 registradas en todo el proyecto, **ordenadas de la más grave a la menos grave** en la sección 2, con
+  su impacto y prioridad. La campaña QA encontró 6 nuevas (D-18 a D-23).
 - **Correcciones:** cómo se corrigió cada falla y los pantallazos del error (antes) y de la corrección (después) en la
   sección 3. Ninguna corrección rompió pruebas existentes: los 6 componentes siguen en verde en el CI.
 - **Rendimiento:** tiempo de carga de cada pantalla medido con las herramientas del navegador, con su explicación, y
@@ -56,9 +56,10 @@ impacto. No hubo fallas de gravedad Crítica.
 | 20 | D-15 | En la prueba JMeter de 50 hilos, el 8,2 % de las descargas del script principal de la SPA terminó en NoHttpResponseException (253 de 3.089); el resto… | **Baja** | Bajo | P3 | Abierto (aceptado para la semana 8) |
 | 21 | D-21 | «Cambiar persona» en la propuesta ofrecía a quien todavía no ingresaba a la rotación ese día (el servidor lo rechazaba con «La persona no está… | **Baja** | Bajo | P3 | Cerrado (pendiente repetir en QA tras el despliegue) |
 | 22 | D-22 | En el Inicio del Coordinador («Resumen de tu sucursal») la tarjeta «Empleados en rotación» muestra 18 «en la empresa» (total de la empresa), mientras… | **Baja** | Bajo | P3 | Abierto (planificado para el EFT) |
+| 23 | D-23 | En «Pedir reemplazo», la lista «¿Quién te reemplaza?» repite los grupos de otras sucursales (1002, 1003, 1002, 1003…) y los rotula con el número de… | **Baja** | Bajo | P3 | Abierto (planificado para el EFT) |
 
-**Resumen:** 0 críticas, 7 altas, 7 medias y 8 bajas; 20 cerradas, D-15 abierta y aceptada (hosting de la SPA) y D-22
-abierta y planificada para el EFT (ambas de gravedad Baja).
+**Resumen:** 0 críticas, 7 altas, 7 medias y 9 bajas; 20 cerradas, D-15 abierta y aceptada (hosting de la SPA), y D-22 y
+D-23 abiertas y planificadas para el EFT (las tres de gravedad Baja).
 
 # 3. Fallas y su corrección
 
@@ -89,20 +90,21 @@ corrección (regresión) y, cuando la falla se vio en QA, repitiendo el paso en 
 | D-15 | Causa: el hosting cPanel cierra las conexiones keep-alive inactivas sin avisar y el cliente HTTP reutiliza una ya cerrada. Validar la conexión antes de reutilizarla (httpclient4.validate_after_inactivity=500) no lo eliminó, y los navegadores reintentan solos, por lo que el usuario no lo ve.… | Repetir Rendimiento QA con la SPA en la CDN: 0 errores | — |
 | D-21 | El diálogo filtra con puedeEseDia (fecha de ingreso y de desactivación) y avisa si no queda nadie; el servidor sigue validando la disponibilidad | turnos.test.ts «puedeEseDia (D-21)» (3 pruebas) | v0.5.1 |
 | D-22 | Propuesta: para el Coordinador, la tarjeta debe contar solo su sucursal (/api/v1/empleados/resumen filtrado por el contexto del token) | CP-03 en QA | — |
+| D-23 | Propuesta: ordenar los candidatos por grupo antes de agruparlos (el Autocomplete agrupa solo opciones contiguas) y mostrar el nombre de la sucursal que ya entrega ms-organizacion | CP-30 en QA | — |
 
 ## 3.1 D-20 · Faltaban los feriados del segundo semestre de 2027 (Alta)
 
 **Error:** en la prueba CP-32 la pantalla Feriados de 2027 terminaba el 21 de mayo. Una propuesta de junio a
 diciembre de 2027 habría puesto turnos en 12 feriados nacionales.
 
-![D-20 antes: Feriados 2027 llega solo hasta el 21-05-2027 (10-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-20_feriados_2027_solo_hasta_mayo.jpg){width=15.5cm}
+![D-20 antes: Feriados 2027 llega solo hasta el 21-05-2027 (10-12-2026)](../evidencias/s8/qa/defectos/D-20_feriados_2027_solo_hasta_mayo.jpg){width=15.5cm}
 
 **Corrección:** migración db/org/V7 con los 12 feriados nacionales del segundo semestre (incluye el viernes 17-09,
 Ley 20.983) y el regional de Arica (07-06). Se aplicó en Oracle como ADMIN con un script que no duplica filas.
 
-![D-20 después: V7 aplicada en Oracle, 13 feriados insertados (11-12-2026 23:22)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-20_despues_V7_aplicada_Oracle.jpg){width=15.5cm}
+![D-20 después: V7 aplicada en Oracle, 13 feriados insertados (11-12-2026 23:22)](../evidencias/s8/qa/defectos/D-20_despues_V7_aplicada_Oracle.jpg){width=15.5cm}
 
-![D-20 después: la pantalla Feriados de 2027 muestra junio a diciembre (11-12-2026 23:48)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-20_despues_feriados_2027_pantalla.jpg){width=15.5cm}
+![D-20 después: la pantalla Feriados de 2027 muestra junio a diciembre (11-12-2026 23:48)](../evidencias/s8/qa/defectos/D-20_despues_feriados_2027_pantalla.jpg){width=15.5cm}
 
 ## 3.2 D-19 · Registrar un empleado tardaba 15,8 s (Media)
 
@@ -110,7 +112,7 @@ Ley 20.983) y el regional de Arica (07-06). Se aplicó en Oracle como ADMIN con 
 **15.758 ms** (medido con Resource Timing del navegador). La invitación a Microsoft Entra (token, búsqueda del
 usuario e invitación en Microsoft Graph) se hacía dentro de la transacción, reteniendo la conexión a Oracle.
 
-![D-19: el registro terminó bien, pero tardó 15,8 s (CP-20, 10-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/casos/CP-20.jpg){width=15.5cm}
+![D-19: el registro terminó bien, pero tardó 15,8 s (CP-20, 10-12-2026)](../evidencias/s8/qa/casos/CP-20.jpg){width=15.5cm}
 
 **Corrección (v0.5.1):** la ficha se guarda y responde de inmediato; la clase InvitacionCuentas envía la invitación
 después del commit, en un hilo aparte, y vincula la cuenta en una transacción corta. Si Graph no responde, la cuenta se
@@ -124,26 +126,26 @@ viaje entre AWS y Oracle Cloud y la validación de la sucursal, no la invitació
 **Error:** en CP-21 y CP-22, después de completar nombres, apellidos, correo y sucursal, los mensajes seguían en rojo
 y el aviso decía «Revisa 5 campo(s)» hasta volver a guardar.
 
-![D-18 antes: campos ya completados siguen marcados (10-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-18_antes_mensajes_validacion_no_se_limpian.jpg){width=15.5cm}
+![D-18 antes: campos ya completados siguen marcados (10-12-2026)](../evidencias/s8/qa/defectos/D-18_antes_mensajes_validacion_no_se_limpian.jpg){width=15.5cm}
 
 **Corrección (v0.5.1):** el hook useErroresFormulario borra el error del campo que cambia y recalcula el aviso;
 se usa en los formularios de empleados, sucursales y turnos. Verificado en QA con el Coordinador:
 
-![D-18 después: al escribir nombres y apellidos el aviso baja a «Revisa 2 campo(s)» (11-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-18_despues_errores_se_limpian_QA.jpg){width=15.5cm}
+![D-18 después: al escribir nombres y apellidos el aviso baja a «Revisa 2 campo(s)» (11-12-2026)](../evidencias/s8/qa/defectos/D-18_despues_errores_se_limpian_QA.jpg){width=15.5cm}
 
 ## 3.4 D-21 · «Cambiar persona» ofrecía a quien no podía ese día (Baja)
 
 **Error:** en CP-14, para el viernes 04-12 el diálogo ofrecía a Valentina, que ingresa a la rotación el 10-12. El
 servidor lo rechazó, pero la lista no debía mostrarla.
 
-![D-21 antes: la lista ofrece a quien aún no ingresa (10-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-21_antes_lista_ofrece_persona_no_disponible.jpg){width=15.5cm}
+![D-21 antes: la lista ofrece a quien aún no ingresa (10-12-2026)](../evidencias/s8/qa/defectos/D-21_antes_lista_ofrece_persona_no_disponible.jpg){width=15.5cm}
 
-![D-21: el servidor bloquea el cambio con «La persona no está disponible el 2026-12-04…»](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/casos/CP-14.jpg){width=15.5cm}
+![D-21: el servidor bloquea el cambio con «La persona no está disponible el 2026-12-04…»](../evidencias/s8/qa/casos/CP-14.jpg){width=15.5cm}
 
 **Corrección (v0.5.1):** el diálogo filtra con puedeEseDia (fecha de ingreso y de desactivación) y avisa si no queda
 nadie; el servidor sigue validando. Regresión: turnos.test.ts «puedeEseDia (D-21)» (3 pruebas). Verificado en QA:
 
-![D-21 después: para el vie 04-12 solo se ofrece a Tomás Valenzuela (11-12-2026 23:49)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-21_despues_lista_sin_persona_no_disponible.jpg){width=15.5cm}
+![D-21 después: para el vie 04-12 solo se ofrece a Tomás Valenzuela (11-12-2026 23:49)](../evidencias/s8/qa/defectos/D-21_despues_lista_sin_persona_no_disponible.jpg){width=15.5cm}
 
 
 ## 3.5 D-22 · El Inicio del Coordinador muestra el total de la empresa (Baja, abierta)
@@ -151,30 +153,40 @@ nadie; el servidor sigue validando. Regresión: turnos.test.ts «puedeEseDia (D-
 En CP-03, la tarjeta «Empleados en rotación» del Coordinador muestra 18 «en la empresa», aunque su sucursal tiene 9;
 la API y el resto de la página sí se limitan a su sucursal (ver la tabla del pantallazo). Se planifica para el EFT.
 
-![D-22 y CP-03: la API no entrega datos de otra sucursal; la tarjeta muestra el total de la empresa](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/casos/CP-03.jpg){width=15.5cm}
+![D-22 y CP-03: la API no entrega datos de otra sucursal; la tarjeta muestra el total de la empresa](../evidencias/s8/qa/casos/CP-03.jpg){width=15.5cm}
 
-## 3.6 D-13 · Servicios no disponibles con el Learner Lab detenido (Alta)
+
+## 3.6 D-23 · Grupos de sucursal repetidos al pedir un reemplazo (Baja, abierta)
+
+En CP-30, con empleado.demo, la lista «¿Quién te reemplaza?» ofrece solo a quienes pueden ese día (sin Camila
+Contreras, que registró que no puede el 26-12), pero los grupos de otras sucursales se repiten (1002, 1003, 1002, 1003…)
+y muestran el número de la sucursal en vez de su nombre. No impide pedir el reemplazo. Se planifica para el EFT:
+ordenar los candidatos por grupo antes de agruparlos y mostrar el nombre de la sucursal.
+
+![D-23: grupos «Sucursal 1002» y «Sucursal 1003» repetidos en la lista de reemplazantes (11-12-2026 23:55)](../evidencias/s8/qa/defectos/D-23_grupos_repetidos.jpg){width=15.5cm}
+
+## 3.7 D-13 · Servicios no disponibles con el Learner Lab detenido (Alta)
 
 **Error:** la pantalla mostraba «No tienes acceso todavía · El servicio no está disponible». Los eventos de ECS
 mostraban que la tarea no podía descargar su imagen ni sus secretos (ResourceInitializationError) porque AWS Academy
 bloquea esos permisos cuando la sesión del laboratorio está detenida. Se repitió el 10-12 al iniciar la campaña.
 
-![D-13: el perfil no carga porque los servicios no arrancan (10-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-13_recurrencia_10-12_perfil_no_disponible.jpg){width=15.5cm}
+![D-13: el perfil no carga porque los servicios no arrancan (10-12-2026)](../evidencias/s8/qa/defectos/D-13_recurrencia_10-12_perfil_no_disponible.jpg){width=15.5cm}
 
-![D-13: eventos de ECS con ResourceInitializationError (10-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-13_recurrencia_eventos_ECS.jpg){width=15.5cm}
+![D-13: eventos de ECS con ResourceInitializationError (10-12-2026)](../evidencias/s8/qa/defectos/D-13_recurrencia_eventos_ECS.jpg){width=15.5cm}
 
 **Corrección:** con la sesión del laboratorio activa, el workflow «Pausar o reanudar QA» (o el mismo comando en AWS
 CloudShell) fuerza un despliegue nuevo de los 5 servicios; quedaron sanos a las 21:42 del 10-12 y a las 23:06 del 11-12.
 
-## 3.7 D-14 · El API Gateway respondía 429 con 50 usuarios (Alta)
+## 3.8 D-14 · El API Gateway respondía 429 con 50 usuarios (Alta)
 
-![D-14 antes: errores 4xx (429) en CloudWatch durante la carga de 50 usuarios (09-12-2026)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-14_antes_429_cloudwatch.jpg){width=15.5cm}
+![D-14 antes: errores 4xx (429) en CloudWatch durante la carga de 50 usuarios (09-12-2026)](../evidencias/s8/qa/defectos/D-14_antes_429_cloudwatch.jpg){width=15.5cm}
 
-![D-14 después de O-7: 0 errores 4xx con la misma carga](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-14_despues_0_4xx_cloudwatch.jpg){width=15.5cm}
+![D-14 después de O-7: 0 errores 4xx con la misma carga](../evidencias/s8/qa/defectos/D-14_despues_0_4xx_cloudwatch.jpg){width=15.5cm}
 
-## 3.8 D-16 · Generar la propuesta tardaba 8,6–9,4 s (Alta)
+## 3.9 D-16 · Generar la propuesta tardaba 8,6–9,4 s (Alta)
 
-![D-16: registros de la generación antes (2,1–2,4 s de cálculo y ~6,4 s guardando fila por fila) y después de O-8](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/defectos/D-16_logs_generacion_antes_despues.jpg){width=15.5cm}
+![D-16: registros de la generación antes (2,1–2,4 s de cálculo y ~6,4 s guardando fila por fila) y después de O-8](../evidencias/s8/qa/defectos/D-16_logs_generacion_antes_despues.jpg){width=15.5cm}
 
 
 # 4. Pruebas de rendimiento
@@ -218,27 +230,27 @@ termina la última llamada a la API, es decir, cuando la persona ya ve la inform
 - Los tamaños de las respuestas de la API aparecen como «—» porque el navegador no los informa para otro dominio
   sin la cabecera Timing-Allow-Origin; los tiempos sí son exactos.
 
-![Rendimiento · Inicio, primera carga después de encender QA](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P00_inicio_arranque_en_frio.jpg){width=15.5cm}
+![Rendimiento · Inicio, primera carga después de encender QA](../evidencias/s8/qa/rendimiento/P00_inicio_arranque_en_frio.jpg){width=15.5cm}
 
-![Rendimiento · Inicio (Administrador)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P01_inicio.jpg){width=15.5cm}
+![Rendimiento · Inicio (Administrador)](../evidencias/s8/qa/rendimiento/P01_inicio.jpg){width=15.5cm}
 
-![Rendimiento · Empresa y sucursales](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P02_empresa.jpg){width=15.5cm}
+![Rendimiento · Empresa y sucursales](../evidencias/s8/qa/rendimiento/P02_empresa.jpg){width=15.5cm}
 
-![Rendimiento · Equipos](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P03_equipos.jpg){width=15.5cm}
+![Rendimiento · Equipos](../evidencias/s8/qa/rendimiento/P03_equipos.jpg){width=15.5cm}
 
-![Rendimiento · Empleados](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P04_empleados.jpg){width=15.5cm}
+![Rendimiento · Empleados](../evidencias/s8/qa/rendimiento/P04_empleados.jpg){width=15.5cm}
 
-![Rendimiento · Configuración de turnos](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P05_turnos.jpg){width=15.5cm}
+![Rendimiento · Configuración de turnos](../evidencias/s8/qa/rendimiento/P05_turnos.jpg){width=15.5cm}
 
-![Rendimiento · Calendario y propuesta](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P06_calendario.jpg){width=15.5cm}
+![Rendimiento · Calendario y propuesta](../evidencias/s8/qa/rendimiento/P06_calendario.jpg){width=15.5cm}
 
-![Rendimiento · Feriados](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P07_feriados.jpg){width=15.5cm}
+![Rendimiento · Feriados](../evidencias/s8/qa/rendimiento/P07_feriados.jpg){width=15.5cm}
 
-![Rendimiento · Reemplazos](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P08_reemplazos.jpg){width=15.5cm}
+![Rendimiento · Reemplazos](../evidencias/s8/qa/rendimiento/P08_reemplazos.jpg){width=15.5cm}
 
-![Rendimiento · Reportes, primera consulta (equidad 7.290 ms)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P09_reportes_primera_carga.jpg){width=15.5cm}
+![Rendimiento · Reportes, primera consulta (equidad 7.290 ms)](../evidencias/s8/qa/rendimiento/P09_reportes_primera_carga.jpg){width=15.5cm}
 
-![Rendimiento · Reportes, segunda carga (equidad 2.404 ms)](/home/claude/cricamps/turnojusto/docs/evidencias/s8/qa/rendimiento/P10_reportes.jpg){width=15.5cm}
+![Rendimiento · Reportes, segunda carga (equidad 2.404 ms)](../evidencias/s8/qa/rendimiento/P10_reportes.jpg){width=15.5cm}
 
 
 ## 4.2 Carga de 50 usuarios concurrentes (CP-12)
@@ -271,7 +283,7 @@ Cada servicio tiene 0,5 vCPU y 1 GB. La mediana del tiempo interno (balanceador 
 | Documento de la semana 3 | Versión | ¿Cambió? | Motivo del cambio |
 |---|---|---|---|
 | Plan de pruebas | v6 → **v7** | Sí | Nueva sección con la ejecución QA del 10 y 11-12: 9 casos nuevos (CP-35 a CP-43), resumen de los 43 casos y un pantallazo por caso con resultado esperado y obtenido |
-| Plan de gestión de calidad | v6 → **v7** | Sí | Indicadores de calidad al cierre: 22 fallas por gravedad, 20 cerradas, 42 de 43 casos aprobados y tiempos por pantalla |
+| Plan de gestión de calidad | v6 → **v7** | Sí | Indicadores de calidad al cierre: 23 fallas por gravedad, 20 cerradas, 42 de 43 casos aprobados y tiempos por pantalla |
 | Plan de gestión de riesgos | v6 → **v7** | Sí | Se materializó el riesgo de créditos del Learner Lab (saldo de USD 0,8) y el apagado automático dejó QA fuera de servicio a las 23:00; se agrega la respuesta aplicada |
 | Propuesta y plan de trabajo | v6 → **v7** | Sí | Seguimiento de las actividades 30 y 31 al 11-12 (pruebas QA, correcciones v0.5.1 y video funcional) |
 | Plan de comunicaciones | v6 | No | No cambiaron los interesados ni los canales; la entrega del video se comunica por el canal ya definido (AVA) |
