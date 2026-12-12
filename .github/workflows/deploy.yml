@@ -27,53 +27,60 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Credenciales del Learner Lab
+      - name: Credenciales de los Learner Lab
         id: cred
         env:
           CREDENCIALES: ${{ secrets.AWS_CREDENCIALES }}
+          CREDENCIALES_2: ${{ secrets.AWS_CREDENCIALES_2 }}
         run: |
-          # AWS_CREDENCIALES es el bloque [default] que muestra "AWS Details > AWS CLI" en el
-          # Learner Lab. Las credenciales duran lo que la sesión del lab (4 h).
+          # AWS_CREDENCIALES es el bloque [default] que muestra "AWS Details > AWS CLI" en el Learner Lab
+          # principal; AWS_CREDENCIALES_2, el del laboratorio secundario. Duran lo que la sesión del lab (4 h).
           if [ -z "$CREDENCIALES" ]; then
             echo "::warning::Falta el secreto AWS_CREDENCIALES (copiar desde AWS Details del Learner Lab). Se omite el despliegue."
             echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          printf '%s\n' "$CREDENCIALES" | tr -d '\r' > /tmp/cred.ini
-          for k in aws_access_key_id aws_secret_access_key aws_session_token; do
-            v=$(sed -n "s/^[[:space:]]*$k[[:space:]]*=[[:space:]]*//p" /tmp/cred.ini | head -1)
-            echo "::add-mask::$v"
-            echo "$(echo $k | tr a-z A-Z)=$v" >> "$GITHUB_ENV"
-          done
-          rm /tmp/cred.ini
+          mkdir -p ~/.aws && : > ~/.aws/credentials
+          perfil() {
+            printf '%s\n' "$2" | tr -d '\r' > /tmp/cred.ini
+            echo "[$1]" >> ~/.aws/credentials
+            for k in aws_access_key_id aws_secret_access_key aws_session_token; do
+              v=$(sed -n "s/^[[:space:]]*$k[[:space:]]*=[[:space:]]*//p" /tmp/cred.ini | head -1)
+              echo "::add-mask::$v"
+              echo "$k = $v" >> ~/.aws/credentials
+            done
+            rm /tmp/cred.ini
+          }
+          perfil principal "$CREDENCIALES"
+          TODOS='["ms-organizacion","ms-empleados","ms-turnos","ms-asignacion","ms-reportes"]'
+          if [ -n "$CREDENCIALES_2" ]; then
+            perfil secundaria "$CREDENCIALES_2"
+            echo "dos=true" >> "$GITHUB_OUTPUT"
+            echo 'LOCALES_PRINCIPAL=["ms-organizacion","ms-empleados","ms-turnos"]' >> "$GITHUB_ENV"
+            echo 'LOCALES_SECUNDARIA=["ms-asignacion","ms-reportes"]' >> "$GITHUB_ENV"
+          else
+            echo "dos=false" >> "$GITHUB_OUTPUT"
+            echo "LOCALES_PRINCIPAL=$TODOS" >> "$GITHUB_ENV"
+          fi
           echo "ok=true" >> "$GITHUB_OUTPUT"
 
-      - name: Comprobar la sesión de AWS
+      - name: Comprobar las sesiones de AWS
         if: steps.cred.outputs.ok == 'true'
-        run: aws sts get-caller-identity --query Arn --output text
+        run: |
+          P=$(aws sts get-caller-identity --profile principal --query Account --output text)
+          echo "Cuenta principal: $P"
+          if [ "${{ steps.cred.outputs.dos }}" = "true" ]; then
+            S=$(aws sts get-caller-identity --profile secundaria --query Account --output text)
+            echo "Cuenta secundaria: $S"
+            if [ "$P" = "$S" ]; then
+              echo "::error::AWS_CREDENCIALES y AWS_CREDENCIALES_2 son de la misma cuenta: copia el bloque del otro laboratorio."
+              exit 1
+            fi
+          fi
 
       - uses: hashicorp/setup-terraform@v3
         if: steps.cred.outputs.ok == 'true'
         with:
           terraform_wrapper: false
-
-      - name: Preparar estado remoto de Terraform (S3)
-        if: steps.cred.outputs.ok == 'true'
-        id: estado
-        run: |
-          CUENTA=$(aws sts get-caller-identity --query Account --output text)
-          BUCKET="turnojusto-tfstate-${CUENTA}"
-          aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null || aws s3api create-bucket --bucket "$BUCKET" --region "$AWS_REGION"
-          aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled
-          echo "bucket=$BUCKET" >> "$GITHUB_OUTPUT"
-
-      - name: Terraform init
-        if: steps.cred.outputs.ok == 'true'
-        working-directory: infra/aws
-        run: |
-          terraform init -input=false \
-            -backend-config="bucket=${{ steps.estado.outputs.bucket }}" \
-            -backend-config="key=qa/terraform.tfstate" \
-            -backend-config="region=${AWS_REGION}"
 
       - name: Variables de Terraform
         if: steps.cred.outputs.ok == 'true'
@@ -96,51 +103,41 @@ jobs:
             echo "TF_VAR_apagado_nocturno=${{ vars.TJ_APAGADO_NOCTURNO || 'true' }}"
           } >> "$GITHUB_ENV"
 
-      - name: Limpiar recursos bloqueados por el Learner Lab
-        if: steps.cred.outputs.ok == 'true'
-        working-directory: infra/aws
-        run: |
-          # La primera versión intentó crear S3+CloudFront y Cloud Map, que la política (SCP) del
-          # Learner Lab deniega. Se quitan del estado para que el refresh no vuelva a fallar.
-          for r in $(terraform state list | grep -E '^(aws_s3_bucket|aws_s3_bucket_[a-z_]+|aws_cloudfront_[a-z_]+|aws_service_discovery_[a-z_]+|data\.aws_iam_policy_document)\.(web|interno|servicio)' || true); do
-            echo "Quitando del estado: $r"
-            terraform state rm "$r" || true
-          done
-          CUENTA=$(aws sts get-caller-identity --query Account --output text)
-          aws s3 rb "s3://turnojusto-${{ vars.AMBIENTE || 'qa' }}-web-${CUENTA}" --force 2>/dev/null || true
-
-      - name: Crear los repositorios de ECR
-        if: steps.cred.outputs.ok == 'true'
-        working-directory: infra/aws
-        run: terraform apply -input=false -auto-approve -target=aws_ecr_repository.servicio -target=aws_ecr_lifecycle_policy.limpieza
-
-      - name: Login en Amazon ECR
-        if: steps.cred.outputs.ok == 'true'
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Construir y publicar imágenes
+      - name: Preparar Terraform en cada cuenta (estado remoto en S3)
         if: steps.cred.outputs.ok == 'true'
         run: |
-          CUENTA=$(aws sts get-caller-identity --query Account --output text)
-          REGISTRO="${CUENTA}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-          for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
-            docker build -t "$REGISTRO/turnojusto/$s:${GITHUB_SHA::12}" -t "$REGISTRO/turnojusto/$s:latest" "services/$s"
-            docker push --all-tags "$REGISTRO/turnojusto/$s"
-          done
+          infra/aws/cuenta.sh preparar principal
+          if [ "${{ steps.cred.outputs.dos }}" = "true" ]; then infra/aws/cuenta.sh preparar secundaria; fi
 
-      - name: Desplegar infraestructura y microservicios
+      - name: Cuenta secundaria · ms-asignacion y ms-reportes
+        if: steps.cred.outputs.ok == 'true' && steps.cred.outputs.dos == 'true'
+        run: |
+          # La cuenta secundaria necesita la URL del API Gateway principal para consultar a ms-organizacion,
+          # ms-empleados y ms-turnos: si aún no existe, se crea primero solo ese recurso.
+          URL_P=$(infra/aws/cuenta.sh api_url principal)
+          if [ -z "$URL_P" ]; then
+            infra/aws/cuenta.sh aplicar principal "$LOCALES_PRINCIPAL" "" true -target=aws_apigatewayv2_api.principal
+            URL_P=$(infra/aws/cuenta.sh api_url principal)
+          fi
+          infra/aws/cuenta.sh imagenes secundaria "$LOCALES_SECUNDARIA"
+          infra/aws/cuenta.sh aplicar secundaria "$LOCALES_SECUNDARIA" "$URL_P" false
+          echo "URL_SECUNDARIA=$(infra/aws/cuenta.sh api_url secundaria)" >> "$GITHUB_ENV"
+
+      - name: Cuenta principal · API Gateway de entrada y microservicios
         if: steps.cred.outputs.ok == 'true'
-        working-directory: infra/aws
-        run: terraform apply -input=false -auto-approve
+        run: |
+          infra/aws/cuenta.sh imagenes principal "$LOCALES_PRINCIPAL"
+          infra/aws/cuenta.sh aplicar principal "$LOCALES_PRINCIPAL" "${URL_SECUNDARIA:-}" true
 
       - name: Leer salidas de Terraform
         if: steps.cred.outputs.ok == 'true'
         id: salidas
-        working-directory: infra/aws
+        env:
+          AWS_PROFILE: principal
         run: |
-          echo "api=$(terraform output -raw url_api)" >> "$GITHUB_OUTPUT"
-          echo "web=$(terraform output -raw url_web)" >> "$GITHUB_OUTPUT"
-          echo "cluster=$(terraform output -raw cluster)" >> "$GITHUB_OUTPUT"
+          echo "api=$(terraform -chdir=/tmp/tf-principal output -raw url_api)" >> "$GITHUB_OUTPUT"
+          echo "web=$(terraform -chdir=/tmp/tf-principal output -raw url_web)" >> "$GITHUB_OUTPUT"
+          echo "cluster=$(terraform -chdir=/tmp/tf-principal output -raw cluster)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         if: steps.cred.outputs.ok == 'true'
@@ -178,14 +175,19 @@ jobs:
       - name: Esperar a que los microservicios estén estables
         if: steps.cred.outputs.ok == 'true'
         run: |
-          # De noche (apagado programado) o con QA pausado los servicios tienen 0 contenedores: no hay nada que esperar.
-          DESEADOS=$(aws ecs describe-services --cluster "${{ steps.salidas.outputs.cluster }}" --services ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes --query 'sum(services[].desiredCount)' --output text)
-          if [ "$DESEADOS" = "0" ]; then
-            echo "::notice::QA está apagado (horario nocturno o pausa): la versión nueva queda lista y arranca con el próximo encendido."
-            exit 0
-          fi
-          aws ecs wait services-stable --cluster "${{ steps.salidas.outputs.cluster }}" --services ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes || true
-          for s in organizacion empleados turnos asignacion; do
+          PERFILES="principal"
+          [ "${{ steps.cred.outputs.dos }}" = "true" ] && PERFILES="principal secundaria"
+          for p in $PERFILES; do
+            SERVICIOS=$(aws ecs list-services --profile "$p" --cluster "${{ steps.salidas.outputs.cluster }}" --query 'serviceArns[]' --output text | tr '\t' '\n' | sed 's#.*/##' | tr '\n' ' ')
+            # De noche (apagado programado) o con QA pausado los servicios tienen 0 contenedores: no hay nada que esperar.
+            DESEADOS=$(aws ecs describe-services --profile "$p" --cluster "${{ steps.salidas.outputs.cluster }}" --services $SERVICIOS --query 'sum(services[].desiredCount)' --output text)
+            if [ "$DESEADOS" = "0" ]; then
+              echo "::notice::QA está apagado en la cuenta $p (horario nocturno o pausa): la versión nueva arranca con el próximo encendido."
+              continue
+            fi
+            aws ecs wait services-stable --profile "$p" --cluster "${{ steps.salidas.outputs.cluster }}" --services $SERVICIOS || true
+          done
+          for s in organizacion empleados turnos asignacion reportes; do
             for i in $(seq 1 20); do
               c=$(curl -s -o /dev/null -w "%{http_code}" "${{ steps.salidas.outputs.api }}/$s/actuator/health") && [ "$c" = "200" ] && break
               sleep 15
@@ -199,12 +201,14 @@ jobs:
           {
             echo "## TurnoJusto · QA desplegado"
             echo "- Aplicación: ${{ steps.salidas.outputs.web }}"
-            echo "- API Gateway: ${{ steps.salidas.outputs.api }}"
-            echo "- Salud ms-organizacion: ${{ steps.salidas.outputs.api }}/organizacion/actuator/health"
-            echo "- Salud ms-empleados: ${{ steps.salidas.outputs.api }}/empleados/actuator/health"
-            echo "- Salud ms-turnos: ${{ steps.salidas.outputs.api }}/turnos/actuator/health"
-            echo "- Salud ms-asignacion: ${{ steps.salidas.outputs.api }}/asignacion/actuator/health"
-            echo "- Salud ms-reportes: ${{ steps.salidas.outputs.api }}/reportes/actuator/health"
+            echo "- API Gateway de entrada: ${{ steps.salidas.outputs.api }}"
+            echo "- Cuenta principal: \`$LOCALES_PRINCIPAL\`"
+            if [ "${{ steps.cred.outputs.dos }}" = "true" ]; then
+              echo "- Cuenta secundaria (${URL_SECUNDARIA}): \`$LOCALES_SECUNDARIA\`"
+            fi
+            for s in organizacion empleados turnos asignacion reportes; do
+              echo "- Salud ms-$s: ${{ steps.salidas.outputs.api }}/$s/actuator/health"
+            done
             echo "- Imagen: \`${GITHUB_SHA::12}\`"
-            echo "- Ahorro: $(cd infra/aws && terraform output -json ahorro 2>/dev/null || echo 'sin datos')"
+            echo "- Ahorro: $(AWS_PROFILE=principal terraform -chdir=/tmp/tf-principal output -json ahorro 2>/dev/null || echo 'sin datos')"
           } >> "$GITHUB_STEP_SUMMARY"

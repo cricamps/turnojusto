@@ -33,3 +33,11 @@ output "ahorro" {
     apagado_nocturno = var.apagado_nocturno ? "${var.hora_apagado}:00 a ${var.hora_encendido}:00 (${var.zona_horaria})" : "desactivado"
   }
 }
+
+output "servicios" {
+  description = "Microservicios de esta cuenta y los que se alcanzan por el API Gateway de la otra"
+  value = {
+    locales = keys(local.servicios)
+    remotos = local.remotos
+  }
+}

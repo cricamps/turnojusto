@@ -39,6 +39,18 @@ resource "aws_apigatewayv2_integration" "servicio" {
   connection_id      = aws_apigatewayv2_vpc_link.principal.id
 }
 
+# Microservicios de la otra cuenta: se reenvía la solicitud completa (ruta y token) a su API Gateway,
+# que vuelve a validar el JWT y la entrega a su ALB interno.
+resource "aws_apigatewayv2_integration" "remota" {
+  for_each             = toset(local.remotos_enrutados)
+  api_id               = aws_apigatewayv2_api.principal.id
+  integration_type     = "HTTP_PROXY"
+  integration_method   = "ANY"
+  integration_uri      = var.url_api_remota
+  request_parameters   = { "overwrite:path" = "$request.path" }
+  timeout_milliseconds = 30000
+}
+
 locals {
   # Ruta → microservicio. Las rutas de negocio exigen token; la salud y los contratos OpenAPI son públicos.
   # Se declaran métodos explícitos (no ANY) para que las solicitudes OPTIONS de CORS no pasen por el
@@ -64,8 +76,16 @@ locals {
     "/api/v1/reportes/{proxy+}"    = "ms-reportes"
   }
   metodos = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+  # Esta cuenta enruta sus microservicios y, si es la entrada de la SPA, también los de la otra cuenta.
+  remotos_enrutados = var.es_entrada ? local.remotos : []
+  enrutados         = concat(keys(local.servicios), local.remotos_enrutados)
+  integracion_id = merge(
+    { for k, v in aws_apigatewayv2_integration.servicio : k => v.id },
+    { for k, v in aws_apigatewayv2_integration.remota : k => v.id },
+  )
   rutas = merge([
     for ruta, servicio in local.recursos : { for m in local.metodos : "${m} ${ruta}" => servicio }
+    if contains(local.enrutados, servicio)
   ]...)
   publicas = {
     "GET /organizacion/actuator/health" = { servicio = "ms-organizacion", ruta = "/actuator/health" }
@@ -85,13 +105,18 @@ resource "aws_apigatewayv2_route" "protegida" {
   for_each           = local.rutas
   api_id             = aws_apigatewayv2_api.principal.id
   route_key          = each.key
-  target             = "integrations/${aws_apigatewayv2_integration.servicio[each.value].id}"
+  target             = "integrations/${local.integracion_id[each.value]}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.entra.id
 }
 
+locals {
+  publicas_locales = { for k, v in local.publicas : k => v if contains(keys(local.servicios), v.servicio) }
+  publicas_remotas = { for k, v in local.publicas : k => v if contains(local.remotos_enrutados, v.servicio) }
+}
+
 resource "aws_apigatewayv2_integration" "publica" {
-  for_each           = local.publicas
+  for_each           = local.publicas_locales
   api_id             = aws_apigatewayv2_api.principal.id
   integration_type   = "HTTP_PROXY"
   integration_method = "GET"
@@ -102,10 +127,18 @@ resource "aws_apigatewayv2_integration" "publica" {
 }
 
 resource "aws_apigatewayv2_route" "publica" {
-  for_each  = local.publicas
+  for_each  = local.publicas_locales
   api_id    = aws_apigatewayv2_api.principal.id
   route_key = each.key
   target    = "integrations/${aws_apigatewayv2_integration.publica[each.key].id}"
+}
+
+# Salud y contratos de los microservicios de la otra cuenta: su API Gateway tiene las mismas rutas públicas.
+resource "aws_apigatewayv2_route" "publica_remota" {
+  for_each  = local.publicas_remotas
+  api_id    = aws_apigatewayv2_api.principal.id
+  route_key = each.key
+  target    = "integrations/${aws_apigatewayv2_integration.remota[each.value.servicio].id}"
 }
 
 resource "aws_apigatewayv2_stage" "default" {
