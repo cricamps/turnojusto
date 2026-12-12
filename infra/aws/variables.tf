@@ -128,3 +128,26 @@ variable "zona_horaria" {
   type        = string
   default     = "America/Santiago"
 }
+
+# ---- Reparto entre dos cuentas del Learner Lab (S8) ----
+# El docente habilitó dos laboratorios con US$ 50 cada uno y recomendó repartir los componentes entre
+# ellos. Cada cuenta ejecuta este mismo módulo con su lista de microservicios; los que no están en la
+# cuenta se alcanzan por el API Gateway de la otra (las llamadas usan las rutas /api/v1 y el token del
+# usuario). Con los valores por defecto los 5 microservicios corren en una sola cuenta, como antes.
+variable "servicios_locales" {
+  description = "Microservicios que corren en esta cuenta"
+  type        = list(string)
+  default     = ["ms-organizacion", "ms-empleados", "ms-turnos", "ms-asignacion", "ms-reportes"]
+}
+
+variable "url_api_remota" {
+  description = "URL del API Gateway de la otra cuenta (vacía si todo corre en esta)"
+  type        = string
+  default     = ""
+}
+
+variable "es_entrada" {
+  description = "Verdadero en la cuenta cuyo API Gateway usa la SPA: también enruta a los microservicios de la otra cuenta"
+  type        = bool
+  default     = true
+}

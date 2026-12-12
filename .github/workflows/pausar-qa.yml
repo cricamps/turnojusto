@@ -18,49 +18,62 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Credenciales del Learner Lab
+      - name: Credenciales de los Learner Lab
         env:
           CREDENCIALES: ${{ secrets.AWS_CREDENCIALES }}
+          CREDENCIALES_2: ${{ secrets.AWS_CREDENCIALES_2 }}
         run: |
-          printf '%s\n' "$CREDENCIALES" | tr -d '\r' > /tmp/cred.ini
-          for k in aws_access_key_id aws_secret_access_key aws_session_token; do
-            v=$(sed -n "s/^[[:space:]]*$k[[:space:]]*=[[:space:]]*//p" /tmp/cred.ini | head -1)
-            echo "::add-mask::$v"
-            echo "$(echo $k | tr a-z A-Z)=$v" >> "$GITHUB_ENV"
-          done
-          rm /tmp/cred.ini
+          # Desde la semana 8 QA se reparte entre dos laboratorios (infra/aws/cuenta.sh): se escalan ambos.
+          mkdir -p ~/.aws && : > ~/.aws/credentials
+          PERFILES=""
+          perfil() {
+            [ -z "$2" ] && return 0
+            printf '%s\n' "$2" | tr -d '\r' > /tmp/cred.ini
+            echo "[$1]" >> ~/.aws/credentials
+            for k in aws_access_key_id aws_secret_access_key aws_session_token; do
+              v=$(sed -n "s/^[[:space:]]*$k[[:space:]]*=[[:space:]]*//p" /tmp/cred.ini | head -1)
+              echo "::add-mask::$v"
+              echo "$k = $v" >> ~/.aws/credentials
+            done
+            rm /tmp/cred.ini
+            PERFILES="$PERFILES $1"
+          }
+          perfil principal "$CREDENCIALES"
+          perfil secundaria "$CREDENCIALES_2"
+          echo "PERFILES=$PERFILES" >> "$GITHUB_ENV"
       - name: Escalar los microservicios
         env:
           AWS_REGION: us-east-1
         run: |
           N=$([ "${{ inputs.accion }}" = "pausar" ] && echo 0 || echo 1)
-          CLUSTER=$(aws ecs list-clusters --query "clusterArns[?contains(@, 'turnojusto')]|[0]" --output text)
-          for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
-            # Con el apagado nocturno activo, los límites de Application Auto Scaling acompañan la pausa
-            # (la acción programada de las 08:00 vuelve a encender QA aunque se haya pausado a mano).
-            aws application-autoscaling register-scalable-target --service-namespace ecs \
-              --scalable-dimension ecs:service:DesiredCount --resource-id "service/${CLUSTER##*/}/$s" \
-              --min-capacity "$N" --max-capacity "$N" 2>/dev/null || true
-            aws ecs update-service --cluster "$CLUSTER" --service "$s" --desired-count "$N" --query 'service.[serviceName,desiredCount]' --output text
-          done
-          if [ "$N" = "1" ]; then
-            # D-13 (S8): fuera de una sesión del Learner Lab, AWS Academy niega ecr:GetAuthorizationToken a LabRole
-            # y una tarea que se reinicia (Fargate Spot, falla de salud) no puede descargar su imagen. Con la sesión
-            # activa, se fuerza un despliegue nuevo de los servicios sin contenedores sanos para que se recuperen.
-            for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
-              CORRIENDO=$(aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].runningCount' --output text)
-              if [ "$CORRIENDO" = "0" ]; then
-                if aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].events[:5].message' --output text | grep -q GetAuthorizationToken; then
-                  echo "::warning::$s no pudo descargar su imagen (ECR negado fuera de la sesión del Learner Lab). Se fuerza un despliegue nuevo."
+          echo "| Cuenta | Microservicio | Contenedores |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---:|" >> "$GITHUB_STEP_SUMMARY"
+          for p in $PERFILES; do
+            export AWS_PROFILE="$p"
+            CLUSTER=$(aws ecs list-clusters --query "clusterArns[?contains(@, 'turnojusto')]|[0]" --output text)
+            SERVICIOS=$(aws ecs list-services --cluster "$CLUSTER" --query 'serviceArns[]' --output text | tr '\t' '\n' | sed 's#.*/##' | tr '\n' ' ')
+            for s in $SERVICIOS; do
+              # Con el apagado nocturno activo, los límites de Application Auto Scaling acompañan la pausa
+              # (la acción programada de las 08:00 vuelve a encender QA aunque se haya pausado a mano).
+              aws application-autoscaling register-scalable-target --service-namespace ecs \
+                --scalable-dimension ecs:service:DesiredCount --resource-id "service/${CLUSTER##*/}/$s" \
+                --min-capacity "$N" --max-capacity "$N" 2>/dev/null || true
+              aws ecs update-service --cluster "$CLUSTER" --service "$s" --desired-count "$N" --query 'service.[serviceName,desiredCount]' --output text
+            done
+            if [ "$N" = "1" ]; then
+              # D-13 (S8): fuera de una sesión del Learner Lab, AWS Academy niega ecr:GetAuthorizationToken a LabRole
+              # y una tarea que se reinicia no puede descargar su imagen. Con la sesión activa, se fuerza un
+              # despliegue nuevo de los servicios sin contenedores sanos para que se recuperen.
+              for s in $SERVICIOS; do
+                CORRIENDO=$(aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].runningCount' --output text)
+                if [ "$CORRIENDO" = "0" ]; then
+                  aws ecs update-service --cluster "$CLUSTER" --service "$s" --force-new-deployment --query 'service.serviceName' --output text
                 fi
-                aws ecs update-service --cluster "$CLUSTER" --service "$s" --force-new-deployment --query 'service.serviceName' --output text
-              fi
+              done
+              aws ecs wait services-stable --cluster "$CLUSTER" --services $SERVICIOS || true
+            fi
+            for s in $SERVICIOS; do
+              echo "| $p | $s | $(aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].runningCount' --output text) |" >> "$GITHUB_STEP_SUMMARY"
             done
-            aws ecs wait services-stable --cluster "$CLUSTER" --services ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes || true
-            echo "| Microservicio | Contenedores sanos |" >> "$GITHUB_STEP_SUMMARY"
-            echo "|---|---:|" >> "$GITHUB_STEP_SUMMARY"
-            for s in ms-organizacion ms-empleados ms-turnos ms-asignacion ms-reportes; do
-              echo "| $s | $(aws ecs describe-services --cluster "$CLUSTER" --services "$s" --query 'services[0].runningCount' --output text) |" >> "$GITHUB_STEP_SUMMARY"
-            done
-          fi
+          done
           echo "## QA ${{ inputs.accion }}: ${N} contenedor(es) por microservicio" >> "$GITHUB_STEP_SUMMARY"

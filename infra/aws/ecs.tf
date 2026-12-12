@@ -1,15 +1,21 @@
 locals {
   # Atributos uniformes por microservicio (Terraform exige un mapa homogéneo para for_each).
   # ms-reportes arma los reportes en línea desde los otros servicios: no usa base de datos en este incremento.
-  servicios = {
+  servicios_todos = {
     "ms-organizacion" = { usuario = "ORG_APP", clave = aws_secretsmanager_secret.db_org.arn, puerto = 8081, bd = true }
     "ms-empleados"    = { usuario = "EMP_APP", clave = aws_secretsmanager_secret.db_emp.arn, puerto = 8082, bd = true }
     "ms-turnos"       = { usuario = "TUR_APP", clave = aws_secretsmanager_secret.db_tur.arn, puerto = 8083, bd = true }
     "ms-asignacion"   = { usuario = "ASG_APP", clave = aws_secretsmanager_secret.db_asg.arn, puerto = 8084, bd = true }
     "ms-reportes"     = { usuario = "", clave = "", puerto = 8085, bd = false }
   }
-  # Cada microservicio tiene su propio listener en el ALB interno (8081 a 8085).
-  url_interna = { for k, v in local.servicios : k => "http://${aws_lb.interno.dns_name}:${v.puerto}" }
+  # Solo los microservicios asignados a esta cuenta (variables.tf, reparto entre dos laboratorios).
+  servicios = { for k, v in local.servicios_todos : k => v if contains(var.servicios_locales, k) }
+  remotos   = var.url_api_remota == "" ? [] : sort(tolist(setsubtract(keys(local.servicios_todos), var.servicios_locales)))
+  # Cada microservicio local tiene su propio listener en el ALB interno (8081 a 8085); los de la otra
+  # cuenta se llaman por su API Gateway con el token del usuario.
+  url_interna = { for k, v in local.servicios_todos : k => (
+    contains(var.servicios_locales, k) ? "http://${aws_lb.interno.dns_name}:${v.puerto}" : var.url_api_remota
+  ) }
   entorno_extra = {
     "ms-organizacion" = tomap({
       TJ_EMPLEADOS_URL = local.url_interna["ms-empleados"]
