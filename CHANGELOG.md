@@ -14,6 +14,10 @@ cuatro defectos nuevos, registrados y corregidos (detalle en `docs/REGISTRO_DEFE
 - D-18 (Baja): los mensajes de error de los formularios no se limpiaban al corregir el campo → `useErroresFormulario`.
 - D-21 (Baja): «Cambiar persona» ofrecía a quien aún no ingresaba a la rotación → filtro `puedeEseDia`.
 
+Quedan abiertas y planificadas para el EFT dos fallas de gravedad Baja encontradas el 11-12 con las cuentas de
+Coordinador y Empleado: D-22 (la tarjeta «Empleados en rotación» del Coordinador cuenta toda la empresa) y D-23
+(grupos de sucursal repetidos en la lista de reemplazantes).
+
 ## v0.5.0 · Sprint 4 · semana 8: pruebas, ajustes y optimización (09-12-2026)
 
 **Correcciones**

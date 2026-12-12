@@ -105,3 +105,17 @@ endpoint nuevo `GET /api/v1/empleados/disponibilidad/no-disponibles`.
 
 D-15 (servir la SPA desde una CDN), contraste final del algoritmo con los datos anonimizados del piloto (CP-05),
 los recorridos en QA con las cuentas demo que dejan en Parcial a los casos por rol, y la usabilidad con el equipo piloto.
+
+
+## Actualización del 11-12-2026: campaña de pruebas QA y versión v0.5.1
+
+- **Pruebas QA en el sistema desplegado** (10 y 11-12): 43 casos con las cuentas de los 3 roles (34 del plan y 9
+  nuevos, CP-35 a CP-43); 36 con pantallazo en QA, 42 aprobados y 1 parcial (CP-05). Evidencia en
+  `docs/evidencias/s8/qa` y en el Plan de pruebas v7.
+- **Fallas nuevas:** D-18 a D-23. D-20 (feriados del segundo semestre de 2027, Alta) se aplicó en Oracle; D-18, D-19
+  y D-21 se corrigieron en v0.5.1 (PR #6); las cuatro se verificaron en QA el 11-12 y D-22 y D-23 (Bajas) quedan planificadas.
+- **Rendimiento por pantalla:** tiempo de carga de las 9 pantallas medido en el navegador (interfaz en 81–140 ms,
+  datos en 1,9–2,8 s, ~10 s en la primera carga después de encender QA).
+- **Cuentas demo para el video:** admin.demo, coordinador.demo y empleado.demo; guion en `docs/GUION_VIDEO_S8.md`.
+- **Documentos:** Plan de pruebas, Plan de gestión de calidad, Plan de gestión de riesgos y Propuesta y plan de
+  trabajo en versión 7; informe `docs/gestion/TSY2201_S8_Informe_QA_fallas_y_rendimiento_TurnoJusto.docx`.
