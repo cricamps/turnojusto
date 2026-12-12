@@ -15,7 +15,7 @@ permissions:
   issues: write
 
 env:
-  API: ${{ vars.QA_API_URL || 'https://xqreqimyij.execute-api.us-east-1.amazonaws.com' }}
+  API: ${{ vars.QA_API_URL || 'https://0omhkyiitf.execute-api.us-east-1.amazonaws.com' }}
   WEB: ${{ vars.QA_WEB_URL || 'https://turnojusto.xkcx.cl' }}
 
 jobs:
