@@ -116,6 +116,6 @@ los recorridos en QA con las cuentas demo que dejan en Parcial a los casos por r
   y D-21 se corrigieron en v0.5.1 (PR #6); las cuatro se verificaron en QA el 11-12 y D-22 y D-23 (Bajas) quedan planificadas.
 - **Rendimiento por pantalla:** tiempo de carga de las 9 pantallas medido en el navegador (interfaz en 81–140 ms,
   datos en 1,9–2,8 s, ~10 s en la primera carga después de encender QA).
-- **Cuentas demo para el video:** admin.demo, coordinador.demo y empleado.demo; guion en `docs/GUION_VIDEO_S8.md`.
+- **Cuentas demo para el video:** admin.demo, coordinador.demo y empleado.demo, una por tipo de usuario.
 - **Documentos:** Plan de pruebas, Plan de gestión de calidad, Plan de gestión de riesgos y Propuesta y plan de
   trabajo en versión 7; informe `docs/gestion/TSY2201_S8_Informe_QA_fallas_y_rendimiento_TurnoJusto.docx`.
