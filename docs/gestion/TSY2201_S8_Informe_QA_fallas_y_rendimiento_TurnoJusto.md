@@ -227,11 +227,12 @@ termina la última llamada a la API, es decir, cuando la persona ya ve la inform
   por servicio, en instancias Spot que se apagan cada noche para cuidar el presupuesto) y la base de datos en otro
   proveedor de nube. En producción se propone ubicar los servicios y la base en la misma región, lo que elimina la
   mayor parte de estos tiempos.
-- **Desde el 12-12, QA corre en dos laboratorios de AWS Academy** (USD 50 cada uno), por recomendación del docente: el
-  principal tiene el API Gateway de entrada y los microservicios de organización, empleados y turnos; el secundario, los
-  de asignación y reportes, con su propio API Gateway. El principal reenvía las rutas de propuestas y reportes, y los
-  servicios del secundario consultan a los otros por el API Gateway principal con el token del usuario. El redespliegue
-  con Terraform tardó 11 minutos, sin cambios en el código, y los 5 servicios respondieron 200 en su ruta de salud.
+- **Desde el 12-12, QA corre en un laboratorio nuevo de AWS Academy.** El docente habilitó dos laboratorios (USD 50
+  cada uno) y recomendó repartir los componentes. Terraform quedó preparado para eso: una cuenta con el API Gateway de
+  entrada y los microservicios de organización, empleados y turnos, y otra con asignación y reportes, que se llaman por
+  sus API Gateway con el token del usuario. El reparto se desplegó en 11 minutos, sin cambios en el código, y los 5
+  servicios respondieron 200; pero obligaba a iniciar los dos laboratorios para usar QA, así que para la última semana
+  los 5 microservicios quedaron en un solo laboratorio, cuyo presupuesto alcanza (riesgo R26).
 - Los tamaños de las respuestas de la API aparecen como «—» porque el navegador no los informa para otro dominio
   sin la cabecera Timing-Allow-Origin; los tiempos sí son exactos.
 
@@ -289,6 +290,6 @@ Cada servicio tiene 0,5 vCPU y 1 GB. La mediana del tiempo interno (balanceador 
 |---|---|---|---|
 | Plan de pruebas | v6 → **v7** | Sí | Nueva sección con la ejecución QA del 10 y 11-12: 9 casos nuevos (CP-35 a CP-43), resumen de los 43 casos y un pantallazo por caso con resultado esperado y obtenido |
 | Plan de gestión de calidad | v6 → **v7** | Sí | Indicadores de calidad al cierre: 23 fallas por gravedad, 20 cerradas, 42 de 43 casos aprobados y tiempos por pantalla |
-| Plan de gestión de riesgos | v6 → **v7** | Sí | Se materializó el riesgo de créditos del Learner Lab (saldo de USD 0,8) y el apagado automático dejó QA fuera de servicio a las 23:00; se agrega la respuesta aplicada (redespliegue en dos laboratorios nuevos el 12-12) y el riesgo R26 |
+| Plan de gestión de riesgos | v6 → **v7** | Sí | Se materializó el riesgo de créditos del Learner Lab (saldo de USD 0,8) y el apagado automático dejó QA fuera de servicio a las 23:00; se agrega la respuesta aplicada (redespliegue en un laboratorio nuevo el 12-12) y el riesgo R26 |
 | Propuesta y plan de trabajo | v6 → **v7** | Sí | Seguimiento de las actividades 30 y 31 al 11-12 (pruebas QA, correcciones v0.5.1 y video funcional) |
 | Plan de comunicaciones | v6 | No | No cambiaron los interesados ni los canales; la entrega del video se comunica por el canal ya definido (AVA) |

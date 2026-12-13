@@ -60,10 +60,14 @@ case "$ACCION" in
     REMOTA="$4"
     ENTRADA="$5"
     shift 5
-    terraform -chdir="$DIR" apply -input=false -auto-approve \
-      -var "servicios_locales=${LOCALES}" \
-      -var "url_api_remota=${REMOTA}" \
-      -var "es_entrada=${ENTRADA}" "$@"
+    VARS=(-var "servicios_locales=${LOCALES}" -var "url_api_remota=${REMOTA}" -var "es_entrada=${ENTRADA}")
+    if [ "$#" -eq 0 ]; then
+      # Primero las rutas: si un microservicio cambia de cuenta, API Gateway no deja borrar la integración
+      # antigua mientras alguna ruta la use, y Terraform intentaría borrarla antes de mover las rutas.
+      terraform -chdir="$DIR" apply -input=false -auto-approve "${VARS[@]}" \
+        -target=aws_apigatewayv2_route.protegida -target=aws_apigatewayv2_route.publica
+    fi
+    terraform -chdir="$DIR" apply -input=false -auto-approve "${VARS[@]}" "$@"
     ;;
 
   *)
