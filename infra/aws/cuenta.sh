@@ -61,13 +61,25 @@ case "$ACCION" in
     ENTRADA="$5"
     shift 5
     VARS=(-var "servicios_locales=${LOCALES}" -var "url_api_remota=${REMOTA}" -var "es_entrada=${ENTRADA}")
-    if [ "$#" -eq 0 ]; then
-      # Primero las rutas: si un microservicio cambia de cuenta, API Gateway no deja borrar la integración
-      # antigua mientras alguna ruta la use, y Terraform intentaría borrarla antes de mover las rutas.
-      terraform -chdir="$DIR" apply -input=false -auto-approve "${VARS[@]}" \
-        -target=aws_apigatewayv2_route.protegida -target=aws_apigatewayv2_route.publica
+    # Al volver a una sola cuenta, API Gateway no deja borrar una integración hacia la otra cuenta mientras
+    # alguna ruta la use, y Terraform intenta borrarla antes de mover las rutas (409, Despliegue QA #23 y #24).
+    # Por eso se sacan del estado, se aplica (las rutas pasan a las integraciones locales) y luego se borran
+    # con la CLI, cuando ya ninguna ruta las usa.
+    HUERFANAS=""
+    if [ -z "$REMOTA" ] && [ "$#" -eq 0 ]; then
+      HUERFANAS=$(terraform -chdir="$DIR" show -json | jq -r '
+        [.values.root_module.resources[]? | select(.type == "aws_apigatewayv2_integration" and .name == "remota")
+         | "\(.values.api_id) \(.values.id)"] | join(",")')
+      for r in $(terraform -chdir="$DIR" state list | grep '^aws_apigatewayv2_integration\.remota' || true); do
+        terraform -chdir="$DIR" state rm "$r"
+      done
     fi
     terraform -chdir="$DIR" apply -input=false -auto-approve "${VARS[@]}" "$@"
+    echo "$HUERFANAS" | tr ',' '\n' | while read -r API ID; do
+      if [ -n "$ID" ]; then
+        aws apigatewayv2 delete-integration --api-id "$API" --integration-id "$ID" && echo "Integración remota $ID eliminada"
+      fi
+    done
     ;;
 
   *)
