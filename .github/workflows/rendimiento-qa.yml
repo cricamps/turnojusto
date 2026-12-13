@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 env:
-  API_HOST: xqreqimyij.execute-api.us-east-1.amazonaws.com
+  API_HOST: 0omhkyiitf.execute-api.us-east-1.amazonaws.com
   WEB_HOST: turnojusto.xkcx.cl
 
 jobs:

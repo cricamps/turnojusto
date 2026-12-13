@@ -49,6 +49,12 @@ resource "aws_apigatewayv2_integration" "remota" {
   integration_uri      = var.url_api_remota
   request_parameters   = { "overwrite:path" = "$request.path" }
   timeout_milliseconds = 30000
+
+  # Al volver a una sola cuenta, las rutas deben apuntar a la integración local antes de borrar esta
+  # (API Gateway rechaza borrar una integración que todavía usa alguna ruta).
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 locals {
