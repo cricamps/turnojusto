@@ -39,6 +39,12 @@ variable "entra_secreto" {
   sensitive   = true
 }
 
+variable "plataforma_oids" {
+  description = "oid de Entra de los operadores de plataforma (alta de empresas). Separados por coma. Vacío = nadie."
+  type        = string
+  default     = ""
+}
+
 variable "entra_emisor" {
   description = "Emisor (iss) de los tokens v2 de Entra: https://login.microsoftonline.com/<tenant-id>/v2.0"
   type        = string

@@ -231,6 +231,7 @@ resource "aws_ecs_task_definition" "servicio" {
       { name = "TJ_JWT_EMISOR", value = var.entra_emisor },
       { name = "TJ_JWT_AUDIENCIA", value = var.entra_audiencia },
       { name = "TJ_CORS_ORIGENES", value = "${var.url_web_publica},http://localhost:5173" },
+      { name = "TJ_PLATAFORMA_OIDS", value = var.plataforma_oids },
       # O-3 (S8): Hikari no revalida una conexión usada hace menos de 30 s (por defecto revalidaba con un
       # viaje a Oracle Cloud toda conexión inactiva por más de 0,5 s); el keepalive del pool las mantiene vivas.
       # La memoria (MaxRAMPercentage=75) ya se fija en el Dockerfile.
