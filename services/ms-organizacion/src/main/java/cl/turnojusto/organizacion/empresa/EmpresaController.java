@@ -13,7 +13,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,6 +50,29 @@ public class EmpresaController {
             @Size(max = 100) String nombreFantasia,
             @NotBlank(message = "El correo es obligatorio") @Email(message = "El correo no es válido") String correoContacto,
             @Pattern(regexp = "^$|^\\+?[0-9 ]{8,15}$", message = "El teléfono no es válido") String telefono) {
+    }
+
+    /** Alta de una empresa nueva (F02). El vínculo del administrador con la empresa lo hace el paso de onboarding. */
+    public record AltaEmpresaRequest(
+            @NotBlank(message = "El RUT es obligatorio") @Pattern(regexp = "^\\d{7,8}-[\\dkK]$", message = "El RUT no es válido") String rut,
+            @NotBlank(message = "La razón social es obligatoria") @Size(max = 150) String razonSocial,
+            @Size(max = 100) String nombreFantasia,
+            @NotBlank(message = "El correo es obligatorio") @Email(message = "El correo no es válido") String correoContacto,
+            @Pattern(regexp = "^$|^\\+?[0-9 ]{8,15}$", message = "El teléfono no es válido") String telefono) {
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @Operation(summary = "Crear una empresa nueva (alta de tenant)")
+    @Transactional
+    public ResponseEntity<EmpresaResponse> crear(@Valid @RequestBody AltaEmpresaRequest req) {
+        ContextoUsuario ctx = ContextoActual.obtener();
+        Empresa e = new Empresa(req.rut().trim().toUpperCase(), req.razonSocial().trim(),
+                req.correoContacto().trim().toLowerCase());
+        e.actualizar(req.razonSocial().trim(), blanco(req.nombreFantasia()), req.correoContacto().trim().toLowerCase(),
+                blanco(req.telefono()));
+        e.auditar(ctx.oid());
+        return ResponseEntity.status(HttpStatus.CREATED).body(EmpresaResponse.de(repositorio.save(e)));
     }
 
     @GetMapping

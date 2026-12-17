@@ -70,6 +70,27 @@ class EmpresaControllerTest {
     }
 
     @Test
+    @DisplayName("F02: el Administrador crea una empresa nueva (201) con RUT normalizado")
+    void creaEmpresa() throws Exception {
+        comoRol(Rol.ADMINISTRADOR);
+        when(repositorio.save(any(Empresa.class))).thenAnswer(i -> i.getArgument(0));
+        mvc.perform(post("/api/v1/empresa").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rut\":\"76123456-k\",\"razonSocial\":\"Nueva SpA\",\"correoContacto\":\"CONTACTO@Nueva.cl\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rut").value("76123456-K"))
+                .andExpect(jsonPath("$.correoContacto").value("contacto@nueva.cl"));
+    }
+
+    @Test
+    @DisplayName("F02: el Coordinador no crea empresas (403)")
+    void coordinadorNoCrea() throws Exception {
+        comoRol(Rol.COORDINADOR);
+        mvc.perform(post("/api/v1/empresa").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rut\":\"76123456-K\",\"razonSocial\":\"X\",\"correoContacto\":\"a@b.cl\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("CP-34: el Coordinador no edita la empresa (403)")
     void coordinadorNoEdita() throws Exception {
         comoRol(Rol.COORDINADOR);
