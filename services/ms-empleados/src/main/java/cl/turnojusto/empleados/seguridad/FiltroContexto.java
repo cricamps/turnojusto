@@ -30,6 +30,11 @@ public class FiltroContexto extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (request.getRequestURI().contains("/api/v1/plataforma/")) {
+            // El operador de plataforma no tiene ficha: PlataformaEmpleadosController decide por oid.
+            chain.doFilter(request, response);
+            return;
+        }
         if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token) {
             Optional<ContextoUsuario> contexto = resolutor.resolver(token.getToken());
             if (contexto.isEmpty()) {
