@@ -222,6 +222,12 @@ public class EmpleadoService {
 
     @Transactional(readOnly = true)
     public ResumenResponse resumen(ContextoUsuario ctx) {
+        // D-22: el Coordinador ve solo las fichas de su sucursal; el Administrador, las de la empresa.
+        if (ctx.rol() == Rol.COORDINADOR) {
+            return new ResumenResponse(
+                    empleados.countByEmpresaIdAndSucursalIdAndEstado(ctx.empresaId(), ctx.sucursalId(), EstadoEmpleado.ACTIVO),
+                    empleados.countByEmpresaIdAndSucursalIdAndEstado(ctx.empresaId(), ctx.sucursalId(), EstadoEmpleado.INACTIVO));
+        }
         return new ResumenResponse(empleados.countByEmpresaIdAndEstado(ctx.empresaId(), EstadoEmpleado.ACTIVO),
                 empleados.countByEmpresaIdAndEstado(ctx.empresaId(), EstadoEmpleado.INACTIVO));
     }

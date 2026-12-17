@@ -26,4 +26,6 @@ public interface EmpleadoRepository extends JpaRepository<Empleado, Long>, JpaSp
     boolean existsByEmpresaIdAndCorreoIgnoreCaseAndIdNot(Long empresaId, String correo, Long id);
 
     long countByEmpresaIdAndEstado(Long empresaId, EstadoEmpleado estado);
+
+    long countByEmpresaIdAndSucursalIdAndEstado(Long empresaId, Long sucursalId, EstadoEmpleado estado);
 }

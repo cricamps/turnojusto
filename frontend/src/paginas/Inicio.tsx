@@ -37,7 +37,7 @@ export function Inicio({ perfil }: { perfil: Perfil }) {
           valor={sucursales ? sucursales.filter((s) => s.estado === 'ACTIVA').length : '—'}
           detalle={sucursales?.map((s) => s.nombre).join(', ')} />
         <Kpi icono={<PeopleIcon fontSize="small" />} titulo="Empleados en rotación" valor={resumen?.activos ?? '—'}
-          detalle={perfil.rol === 'ADMINISTRADOR' ? 'en toda la empresa' : 'en la empresa'} />
+          detalle={perfil.rol === 'ADMINISTRADOR' ? 'en toda la empresa' : perfil.rol === 'COORDINADOR' ? 'en tu sucursal' : 'en la empresa'} />
         <Kpi icono={<GroupsIcon fontSize="small" />} titulo="Equipos activos"
           valor={equipos ? equipos.filter((e) => e.estado === 'ACTIVO').length : '—'} detalle={`${sinCoordinador} sin coordinador`} />
         <Kpi icono={<PersonOffIcon fontSize="small" />} titulo="Fichas inactivas" valor={resumen?.inactivos ?? '—'}
