@@ -219,12 +219,16 @@ function DialogoSolicitud({ perfil, directorio, sucursal, asignacionInicial, abi
   // CP-30: no se ofrece a quien registró que no puede ese día
   const noDisponibles = useNoDisponibles(turno?.fecha ?? null)
   const fuera = useMemo(() => noDisponibles.data?.empleadoIds ?? [], [noDisponibles.data])
-  const opciones = useMemo(() => reemplazantesPosibles(directorio, perfil, fuera), [directorio, perfil, fuera])
+  const grupo = (p: PersonaDirectorio) => p.equipoId === perfil.equipoId && p.equipoId != null ? 'Mi equipo'
+    : p.sucursalId === perfil.sucursalId ? 'Mi sucursal' : sucursal(p.sucursalId)
+  // D-23: el Autocomplete agrupa solo opciones contiguas; ordenarlas por grupo evita repetir los encabezados.
+  const opciones = useMemo(
+    () => [...reemplazantesPosibles(directorio, perfil, fuera)].sort((a, b) => grupo(a).localeCompare(grupo(b), 'es')),
+    [directorio, perfil, fuera, sucursal],
+  )
   useEffect(() => {
     if (reemplazante && fuera.includes(reemplazante.id)) setReemplazante(null)
   }, [fuera, reemplazante])
-  const grupo = (p: PersonaDirectorio) => p.equipoId === perfil.equipoId && p.equipoId != null ? 'Mi equipo'
-    : p.sucursalId === perfil.sucursalId ? 'Mi sucursal' : sucursal(p.sucursalId)
   const entreSucursales = reemplazante && turno && reemplazante.sucursalId !== turno.sucursalId
 
   const enviar = () => {

@@ -4,7 +4,7 @@ Plataforma cloud native para la **gestión de empleados y turnos rotativos equit
 
 Proyecto de la asignatura **Taller Aplicado de Software (TSY2201)**, Duoc UC · Grupo 2: Cynthia Torres y Cristobal Camps · Docente: Alonso Esteban Castillo Pizarro.
 
-> **Sistema en línea:** https://turnojusto.xkcx.cl · **API:** Amazon API Gateway (ver la salida del workflow *Despliegue QA*)
+> **Sistema en línea:** https://turnojusto.xkcx.cl · **API (QA, vigente):** https://0omhkyiitf.execute-api.us-east-1.amazonaws.com (Amazon API Gateway, `turnojusto-qa`; la misma URL usan `regresion-qa.yml` y la colección de Postman)
 >
 > **Estado: Sprint 4 (semana 8) · versión `v0.5.0`.** Las 11 funcionalidades están desplegadas: cinco microservicios en AWS ECS Fargate, la función `fn-notificaciones` en Azure Functions con Azure Service Bus, y el frontend en turnojusto.xkcx.cl. En la semana 8 se probó, corrigió y optimizó el sistema: [docs/AVANCE_SPRINT4.md](docs/AVANCE_SPRINT4.md) resume pruebas, fallas, correcciones y arquitectura; [docs/RENDIMIENTO_S8.md](docs/RENDIMIENTO_S8.md) tiene las mediciones antes y después (p95 de 497 ms y 0 % de errores con 50 usuarios con sesión) y [docs/REGISTRO_DEFECTOS.md](docs/REGISTRO_DEFECTOS.md) cada falla con su gravedad, impacto y prueba de regresión (sprints anteriores: [1](docs/AVANCE_SPRINT1.md), [2](docs/AVANCE_SPRINT2.md) y [3](docs/AVANCE_SPRINT3.md)). El informe de la semana está en [docs/gestion](docs/gestion/README.md) y los documentos de la Experiencia 1 actualizados (versión 6) en [docs/experiencia1](docs/experiencia1/README.md). La relación entre cada caso del plan de pruebas y su evidencia está en [docs/TRAZABILIDAD_PRUEBAS.md](docs/TRAZABILIDAD_PRUEBAS.md).
 

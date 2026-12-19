@@ -81,7 +81,7 @@ class ProcesadorEventosTest {
     @Test
     @DisplayName("Un tipo de evento sin aviso se marca procesado sin enviar correos")
     void tipoSinAviso() {
-        var r = procesador("").procesar("{\"eventoId\":\"e9\",\"tipoEvento\":\"EmpleadoRegistrado\",\"datos\":{}}",
+        var r = procesador("").procesar("{\"eventoId\":\"e9\",\"tipoEvento\":\"EmpleadoReactivado\",\"datos\":{}}",
                 log::add);
         assertThat(r.correos()).isZero();
         assertThat(buzon.enviados).isEmpty();

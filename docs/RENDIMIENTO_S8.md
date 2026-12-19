@@ -127,7 +127,7 @@ período optimizado incluye minutos aislados más lentos; la mediana, que resume
 | D-14 | El API Gateway respondía 429 al 47 % de las solicitudes autenticadas con 50 usuarios | Alta / Alto | Cerrado con O-7: 11.402 solicitudes, todas 200 |
 | D-16 | Generar la propuesta tardaba 8,6–9,4 s con 5 personas (guardado fila por fila entre nubes) | Alta / Medio | Cerrado con O-8: 3,1–3,3 s |
 | D-17 | «Propuesta del mes» dejaba el p95 total en 855 ms con 50 usuarios | Media / Medio | Cerrado con O-9: p95 total 497 ms |
-| D-15 | El hosting de la SPA (cPanel) cierra conexiones *keep-alive* reutilizadas: 6,8 % a 8,2 % de `NoHttpResponseException` en JMeter, aun con un archivo de 9,5 KB. Un navegador reintenta en ese caso (60 descargas simultáneas desde Chrome: 0 errores) | Baja / Bajo | Abierto: depende del proveedor del hosting. Alternativa propuesta para la EFT: servir la SPA desde un CDN (S3 + CloudFront o Azure Static Web Apps) |
+| D-15 | El hosting de la SPA (cPanel) cierra conexiones *keep-alive* reutilizadas: 6,8 % a 8,2 % de `NoHttpResponseException` en JMeter, aun con un archivo de 9,5 KB. Un navegador reintenta en ese caso (60 descargas simultáneas desde Chrome: 0 errores) | Baja / Bajo | Riesgo aceptado para la EFT: depende del proveedor del hosting; CloudFront está bloqueado en el Learner Lab. Alternativa para después de la EFT: servir la SPA desde un CDN |
 | H-1 | Chrome pone en fila los GET idénticos (bloqueo de caché) y falseaba la carga autenticada | Herramienta | Corregido en el script |
 | H-2 | JMeter revalidaba las conexiones inactivas recién a los 4,9 s | Herramienta | Corregido en `pom.xml` |
 
