@@ -9,7 +9,7 @@ Actualizada al 09-12-2026 (versión `v0.5.0`, semana 8; la primera versión, del
 - **Parcial:** una parte está verificada; la columna *Qué falta* dice exactamente qué.
 - **Pendiente:** el caso no se ha ejecutado.
 
-Resumen al 11-12-2026, después de la campaña de pruebas QA en el sistema desplegado: **42 Aprobados y 1 Parcial de 43 casos** (34 del plan y 9 nuevos, CP-35 a CP-43); ver la sección *Campaña de pruebas QA* al final. Al 09-12 eran 21 Aprobados y 13 Parciales de 34 (en la semana 7: 19, 14 y 1).
+Resumen al 11-12-2026, después de la campaña de pruebas QA en el sistema desplegado: **42 Aprobados y 1 Parcial de 43 casos** (34 del plan y 9 nuevos, CP-35 a CP-43); ver la sección *Campaña de pruebas QA* al final. Al 09-12 eran 21 Aprobados y 13 Parciales de 34 (en la semana 7: 19, 14 y 1). La tabla principal conserva el estado del 09-12: los 13 casos en *Parcial* de esa tabla quedan *Aprobado* en la campaña, salvo CP-05, que sigue *Parcial* por tener datos sintéticos.
 
 | Caso | Escenario | Evidencia automatizada | Evidencia en QA | Qué falta | Estado |
 |---|---|---|---|---|---|
