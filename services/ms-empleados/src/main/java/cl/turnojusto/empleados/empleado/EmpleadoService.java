@@ -130,7 +130,15 @@ public class EmpleadoService {
                 vacioANull(req.cargo()), req.rol(), req.fechaIngresoRotacion());
         e.auditar(ctx.oid());
         Empleado guardado = empleados.save(e);
-        eventos.registrar(ctx.empresaId(), "EmpleadoRegistrado", guardado.getId(), datosEvento(guardado));
+        Map<String, Object> datosRegistro = datosEvento(guardado);
+        datosRegistro.put("nombre", guardado.getNombres() + " " + guardado.getApellidos());
+        Map<String, Object> nuevo = new HashMap<>();
+        nuevo.put("empleadoId", guardado.getId());
+        nuevo.put("nombre", guardado.getNombres());
+        nuevo.put("correo", guardado.getCorreo());
+        nuevo.put("motivo", "NUEVO");
+        datosRegistro.put("destinatarios", List.of(nuevo));
+        eventos.registrar(ctx.empresaId(), "EmpleadoRegistrado", guardado.getId(), datosRegistro);
         // La ficha queda en Oracle; la cuenta para iniciar sesión se crea en Entra (IDaaS) después
         // del commit y fuera de esta solicitud (D-19: antes el registro esperaba ~15 s a Graph).
         invitaciones.invitarDespuesDelCommit(guardado.getId(), correo, e.getNombres() + " " + e.getApellidos());

@@ -135,4 +135,16 @@ class RedactorTest {
         assertThat(c.get(0).html()).contains("&lt;b&gt;Pepe&lt;/b&gt;").doesNotContain("<b>Pepe");
         assertThat(redactor.redactar("Desconocido", json("{" + PERSONAS + "}"))).isEmpty();
     }
+
+    @Test
+    @DisplayName("D-EMAIL: el alta de un empleado envía la bienvenida con cómo iniciar sesión")
+    void bienvenidaAlRegistrar() throws Exception {
+        List<Correo> c = redactor.redactar("EmpleadoRegistrado", json("""
+                {"nombre":"Ana Pérez","destinatarios":[
+                   {"empleadoId":50,"nombre":"Ana","correo":"ana@demo.cl","motivo":"NUEVO"}]}"""));
+        assertThat(c).hasSize(1);
+        assertThat(c.get(0).asunto()).isEqualTo("Tu cuenta de TurnoJusto ya está creada");
+        assertThat(c.get(0).texto()).contains("correo corporativo de Microsoft");
+        assertThat(c.get(0).html()).contains("https://turnojusto.xkcx.cl");
+    }
 }

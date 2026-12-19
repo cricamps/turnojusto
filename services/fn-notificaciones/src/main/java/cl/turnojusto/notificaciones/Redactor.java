@@ -73,6 +73,13 @@ public class Redactor {
                             + "en tus turnos; si no puedes asistir, pide un reemplazo desde Mis turnos."),
                     List.of(), "Ver mis turnos", "/mis-turnos") : null;
             case "EmpleadoTrasladado" -> trasladado(motivo, d);
+            case "EmpleadoRegistrado" -> "NUEVO".equals(motivo) ? new Mensaje(
+                    "Tu cuenta de TurnoJusto ya está creada",
+                    List.of("Tu coordinador te registró en TurnoJusto. Para ver tus turnos y el calendario de tu equipo, "
+                            + "inicia sesión con tu correo corporativo de Microsoft.",
+                            "Si no te llega la invitación de Microsoft, revisa la carpeta de spam o pídele a tu "
+                                    + "coordinador que la reenvíe."),
+                    List.of(), "Iniciar sesión", "/") : null;
             case "EmpleadoDesactivado" -> "COORDINADOR_ORIGEN".equals(motivo) ? new Mensaje(
                     d.path("nombre").asText("Una persona") + " dejó la rotación de tu sucursal",
                     List.of(d.path("nombre").asText("Una persona") + " quedó desactivada desde el "
