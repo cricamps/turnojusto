@@ -49,6 +49,9 @@ public class ProcesadorEventos {
             log.accept("Evento " + tipo + " " + eventoId + " ya procesado: se descarta la copia");
             return new Resultado(eventoId, tipo, true, 0);
         }
+        String diagDatos = sobre.path("datos").toString();
+        log.accept("DIAG datos " + tipo + " " + eventoId + " tipoNodo=" + sobre.path("datos").getNodeType()
+                + " largo=" + diagDatos.length() + ": " + diagDatos.substring(0, Math.min(400, diagDatos.length())));
         List<Correo> correos = redactor.redactar(tipo, sobre.path("datos"));
         for (Correo c : correos) {
             Correo envioReal = redirigirA.isEmpty() ? c : c.redirigidoA(redirigirA);
